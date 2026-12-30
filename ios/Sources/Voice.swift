@@ -24,7 +24,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         let a = AVAudioSession.sharedInstance()
         try? a.setCategory(.playback, mode: .spokenAudio); try? a.setActive(true)
     }
-    /// Apple's voice can stay stuck after pause and stop, or never answer. A fresh one always speaks.
+    /// Apple's voice can stay silent when it is stopped in a pause or before it has started, or never answer. A fresh one always speaks.
     private func fresh() { s.delegate = nil; s.stopSpeaking(at: .immediate); s = AVSpeechSynthesizer(); s.delegate = self; held = false }
     private func utter(_ t: String) -> AVSpeechUtterance {
         let u = AVSpeechUtterance(string: t), k = UserDefaults.standard.double(forKey: Voice.speed)
@@ -49,7 +49,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     func pause() { held = true; s.pauseSpeaking(at: .immediate) }
     /// False when it was in the middle of something and cannot go on
     func resume() -> Bool { held = false; return now == nil || s.continueSpeaking() }
-    func stop() { if let u = now { if held { fresh() } else { s.stopSpeaking(at: .immediate) }; finish(u, false) } }
+    func stop() { if let u = now { if held || wait == 0 { fresh() } else { s.stopSpeaking(at: .immediate) }; finish(u, false) } }
     private func finish(_ u: AVSpeechUtterance, _ whole: Bool) {
         guard now === u else { return }
         now = nil; word = nil; guardTask?.cancel(); let d = done; done = nil; d?.resume(returning: whole)

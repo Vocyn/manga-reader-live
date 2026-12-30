@@ -27,7 +27,7 @@ window.mr = (() => {
   function where() {
     if (!cur || !cur.isConnected) return null;
     const r = rect(cur), v = window.visualViewport, l = pages(), n = l.indexOf(cur);
-    return { x: r.x, y: r.y, w: r.width, h: r.height, vx: v ? v.offsetLeft : 0, vy: v ? v.offsetTop : 0, vw: v ? v.width : innerWidth, vh: v ? v.height : innerHeight, n, of: l.length, host: location.host, title: document.title };
+    return { x: r.x, y: r.y, w: r.width, h: r.height, vx: v ? v.offsetLeft : 0, vy: v ? v.offsetTop : 0, vw: v ? v.width : innerWidth, vh: v ? v.height : innerHeight, n, of: l.length, kind: address(cur).match(/^(canvas|blob|data)/)?.[0] || 'img' };
   }
   // Wait until the picture is there and nothing moves any more (pages above it may still be loading and pushing it down)
   async function settle(put, most) {

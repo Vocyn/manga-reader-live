@@ -22,10 +22,11 @@ enum Check {
         reader.event?("play"); reader.start()
         guard a.contains("-hands") else { return }
         // The buttons, a tap on a bubble and scrolling by hand
-        func act(_ t: String, _ s: Double, _ f: () async -> Void) async { reader.event?("hand \(t)"); await f(); await rest(s); reader.event?("after \(t) \(reader.state)") }
+        func act(_ t: String, _ s: Double, _ f: () async -> Void) async { reader.event?("hand \(t) @\(reader.place)"); await f(); await rest(s); reader.event?("after \(t) \(reader.state)") }
         for _ in 0..<200 where reader.state != .reading { await rest(0.1) }
         await rest(1.2); await act("pause", 2.5) { reader.playOrPause() }; await act("resume", 1.5) { reader.playOrPause() }
-        await act("skip", 1) { reader.skip(1) }; await act("back", 1) { reader.skip(-1) }; await act("tap 8", 0.4) { await reader.tapOn(8) }; await act("back over a sound", 1) { reader.skip(-1) }
+        await act("skip", 1) { reader.skip(1) }; await act("back", 1) { reader.skip(-1) }; await act("tap 8", 0.4) { await reader.tapOn(8) }; await act("tap 8 again", 0.4) { await reader.tapOn(8) }; await act("back over a sound", 1) { reader.skip(-1) }
+        for _ in 0..<3 { await act("three quick presses", 1.6) { reader.skip(-1); await rest(0.08); reader.skip(1); await rest(0.08); reader.skip(-1) } }
         await act("pause", 1) { reader.playOrPause() }; await act("tap 2 in the pause", 1.2) { await reader.tapOn(2) }
         for _ in 0..<4 { await act("pause again", 0.6) { reader.playOrPause() }; await act("skip in the pause", 1) { reader.skip(1) } }
         await act("scroll to the third page", 4) { _ = try? await reader.browser.call("document.scrollingElement.scrollTo({top: document.querySelectorAll('p img')[2].getBoundingClientRect().top + scrollY - 60, behavior: 'instant'})") }

@@ -61,7 +61,7 @@ final class Reader: ObservableObject {
         Task { try? await browser.call("mr.clear(); mr.unhide()") }
     }
     /// The bubble before or after this one
-    func skip(_ by: Int) { guard state == .reading || state == .paused, count > 0 else { return }; jump = max(0, at + by); back = by < 0; if state == .paused { state = .reading; status = "" }; voice.stop() }
+    func skip(_ by: Int) { guard state == .reading || state == .paused, count > 0 else { return }; jump = max(0, (jump ?? at) + by); back = by < 0; if state == .paused { state = .reading; status = "" }; voice.stop() }
     /// A tap on a bubble reads from there
     private func tap(_ p: CGPoint) {
         guard state == .reading || state == .paused else { return }
@@ -74,6 +74,7 @@ final class Reader: ObservableObject {
     }
     /// Only for the test: a tap in the middle of bubble i
     func tapOn(_ i: Int) async { if i < units.count, let s = try? await browser.now() { let b = units[i].balloon ?? units[i].box, k = browser.web.bounds.width / s.vw; tap(CGPoint(x: (s.x + (part.x0 + (b.x0 + b.x1) / 2 / size.0 * part.w) * s.w) * k, y: (s.y + (part.y0 + (b.y0 + b.y1) / 2 / size.1 * part.h) * s.h) * k)) } }
+    var place: Int { at }                                    // for the test
     private func gate() async throws { while state == .paused { try await Task.sleep(nanoseconds: 80_000_000) }; try Task.checkCancellation() }
     private func note(_ t: String) { details.append(t); if details.count > 80 { details.removeFirst() }; event?(t) }
 
@@ -81,7 +82,7 @@ final class Reader: ObservableObject {
         UIApplication.shared.isIdleTimerDisabled = true
         do {
             try await brain.load(); var spot = try await begin()
-            if spot == nil { status = "I can't see a manga page here. Open a chapter and press play."; note("no page found") }
+            if spot == nil { status = "I can't see a manga page here. Open a chapter and press play."; let c = (try? await browser.call("return document.images.length + ' pictures, ' + document.querySelectorAll('canvas').length + ' canvases, ' + document.querySelectorAll('iframe').length + ' frames, script ' + typeof window.mr")) as? String; note("no page found: \(c ?? "no answer")") }
             let any = spot != nil; var done: [Box] = [], from: Double?
             while let s = spot {
                 do {
@@ -151,7 +152,8 @@ final class Reader: ObservableObject {
             try await browser.call("mr.mark(b, w, all)", ["b": list(b), "w": r.said.words.map(list), "all": all])
             if first == nil { first = Date().timeIntervalSince(t0) }
             if say.contains(where: { $0.isLetter || $0.isNumber }) {
-                try await gate(); var starts: [Int] = [], n = 0; for w in say.split(separator: " ", omittingEmptySubsequences: false) { starts.append(n); n += w.utf16.count + 1 }
+                try await gate(); if let j = jump { i = j; jump = nil; continue }                     // pressed again in the meantime
+                var starts: [Int] = [], n = 0; for w in say.split(separator: " ", omittingEmptySubsequences: false) { starts.append(n); n += w.utf16.count + 1 }
                 if let l = lastEnd, gap == nil { gap = Date().timeIntervalSince(l) }
                 event?("say \(i) \(say)")
                 _ = await voice.say(say) { [weak self] q in
@@ -164,7 +166,7 @@ final class Reader: ObservableObject {
         }
         lastEnd = Date()
         let two: (Double?) -> String = { $0.map { String(format: "%.2f", $0) } ?? "-" }
-        note("page \(s.n + 1)/\(s.of) \(pic.w)x\(pic.h): snapshot \(two(t1.timeIntervalSince(t0))) s, bubbles \(mine.count) in \(two(f.seconds)) s, \(f.panels) panels, reading \(two(times > 0 ? readTime / Double(times) : nil)) s each, first word after \(two(first)) s, pause between pages \(two(gap)) s, voice start \(two(voiceWait)) s, spoken \(spoken), words lit \(told), voice restarted \(voice.restarts), memory \(Int(memory())) MB")
+        note("page \(s.n + 1)/\(s.of) \(s.kind) \(pic.w)x\(pic.h): snapshot \(two(t1.timeIntervalSince(t0))) s, bubbles \(mine.count) in \(two(f.seconds)) s, \(f.panels) panels, reading \(two(times > 0 ? readTime / Double(times) : nil)) s each, first word after \(two(first)) s, pause between pages \(two(gap)) s, voice start \(two(voiceWait)) s, spoken \(spoken), words lit \(told), voice restarted \(voice.restarts), memory \(Int(memory())) MB")
         if spoken == 0 { try await Task.sleep(nanoseconds: 1_300_000_000) }                                // a page without words: time to look at it
         if let n = next { return max(n, p.y0 + 0.3 * p.h) }
         return nil

@@ -3,11 +3,11 @@ import WebKit
 
 /// Where the manga picture stands, in the page's own measure. n of `of`: which picture of the ones that are there
 struct Spot {
-    var x, y, w, h, vx, vy, vw, vh: Double, n: Int, of: Int
+    var x, y, w, h, vx, vy, vw, vh: Double, n: Int, of: Int, kind: String
     init?(_ any: Any?) {
         guard let d = any as? [String: Any], let x = d["x"] as? Double, let y = d["y"] as? Double, let w = d["w"] as? Double, let h = d["h"] as? Double, w > 10, h > 10 else { return nil }
         let f: (String, Double) -> Double = { (d[$0] as? Double) ?? $1 }
-        self.x = x; self.y = y; self.w = w; self.h = h; vx = f("vx", 0); vy = f("vy", 0); vw = f("vw", 393); vh = f("vh", 650); n = Int(f("n", 0)); of = Int(f("of", 1))
+        self.x = x; self.y = y; self.w = w; self.h = h; vx = f("vx", 0); vy = f("vy", 0); vw = f("vw", 393); vh = f("vh", 650); n = Int(f("n", 0)); of = Int(f("of", 1)); kind = d["kind"] as? String ?? "?"
     }
 }
 
@@ -53,7 +53,10 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         if u == nil { var c = URLComponents(string: "https://duckduckgo.com/")!; c.queryItems = [URLQueryItem(name: "q", value: t)]; u = c.url }
         if let u { trouble = nil; settled = false; web.load(URLRequest(url: u)) }
     }
-    @discardableResult func call(_ js: String, _ a: [String: Any] = [:]) async throws -> Any? { try await web.callAsyncJavaScript(js, arguments: a, in: nil, contentWorld: world) }
+    @discardableResult func call(_ js: String, _ a: [String: Any] = [:]) async throws -> Any? {
+        do { return try await web.callAsyncJavaScript(js, arguments: a, in: nil, contentWorld: world) }
+        catch let e as NSError where e.userInfo["WKJavaScriptExceptionMessage"] != nil { throw Trouble("Page script: \(e.userInfo["WKJavaScriptExceptionMessage"]!) (line \(e.userInfo["WKJavaScriptExceptionLineNumber"] ?? "?"), \(js.prefix(30)))") }
+    }
 
     /// step 0: the picture on the screen, 1: the next one, nil: stay. from: where in a tall picture to start
     func go(_ step: Int?, from: Double? = nil) async throws -> Spot? {

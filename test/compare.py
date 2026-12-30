@@ -23,15 +23,18 @@ if sys.argv[1]=="pages":
 elif sys.argv[3]=="hands":
     L=[(float(a),b) for a,b in re.findall(r"^ *([\d.]+) (.*)$",open(sys.argv[2],encoding="utf8").read(),re.M)]
     if not any(x.startswith("hand ") for _,x in L): sys.exit("NOT THE SAME: the reading never started")
-    def part(name,k=0): i=[n for n,(t,x) in enumerate(L) if x=="hand "+name][k]; j=next((n for n in range(i+1,len(L)) if L[n][1].startswith("after ")),len(L)); return L[i][0],L[i+1:j],L[j][1] if j<len(L) else ""
+    def part(name,k=0):
+        """what happened from a press to its end; at = the bubble that was being read when it was pressed"""
+        global at; i=[n for n,(t,x) in enumerate(L) if re.fullmatch("hand "+re.escape(name)+r" @\d+",x)][k]; j=next((n for n in range(i+1,len(L)) if L[n][1].startswith("after ")),len(L)); at=int(L[i][1].split("@")[1]); return L[i][0],L[i+1:j],L[j][1] if j<len(L) else ""
     def test(what,ok): print(("fine  " if ok else "WRONG ")+what); 0 if ok else bad.append(what)
-    says=lambda l:[int(x.split()[1]) for _,x in l if x.startswith("say ")]; w=lambda l:[t for t,x in l if x.startswith("word ")]; last=lambda name:[int(x.split()[1]) for t,x in L[:[x for _,x in L].index("hand "+name)] if x.startswith("say ")][-1]
+    says=lambda l:[int(x.split()[1]) for _,x in l if x.startswith("say ")]; w=lambda l:[t for t,x in l if x.startswith("word ")]
     t,l,a=part("pause"); test("pause: silent, and stays paused",not [x for x in w(l) if x>t+.35] and a.endswith("paused"))
     t,l,a=part("resume"); test("resume: goes on",bool(w(l)))
-    t,l,a=part("skip"); test("skip: next bubble",says(l)[:1]==[last("skip")+1])
-    t,l,a=part("back"); test("back: bubble before",says(l)[:1]==[last("back")-1])
+    t,l,a=part("skip"); test("skip: next bubble",says(l)[:1]==[at+1] and bool(w(l)))
+    t,l,a=part("back"); test("back: bubble before",says(l)[:1]==[max(0,at-1)] and bool(w(l)))
     t,l,a=part("tap 8"); test("tap: reads from there",says(l)[:1]==[8])
-    t,l,a=part("back over a sound"); test("back, over a sound that is not read",says(l)[:1]==[6])
+    t,l,a=part("back over a sound"); test("back, over a sound that is not read",says(l)[:1]==[6 if at==8 else at-1] and bool(w(l)))
+    for k in range(3): t,l,a=part("three quick presses",k); s=[x for x in l if x[1].startswith("say ")]; test(f"three quick presses, time {k+1}: speaks within 1.5 s",bool(s) and any(0<=x-s[min(2,len(s)-1)][0]<1.5 for x in w(l)))
     t,l,a=part("tap 2 in the pause"); test("tap while paused: reads from there",says(l)[:1]==[2] and bool(w(l)))
     for k in range(4): t,l,a=part("skip in the pause",k); test(f"skip while paused, time {k+1}: speaks",bool(says(l)) and bool(w(l)))
     t,l,a=part("scroll to the third page"); d={same(i["text"]) for i in truth["dark"]["items"]}; test("scrolled by hand: reads what is on the screen",any(same(x.split(" ",2)[2]) in d for _,x in l if x.startswith("say ")))
