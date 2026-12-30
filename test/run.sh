@@ -13,6 +13,7 @@ xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun si
 DATA=$(xcrun simctl get_app_container "$DEV" $ID data); D="$DATA/Documents"; mkdir -p "$D"; cp -R "$T/pages" "$D/pages"
 until_() { local n=0; while ! eval "$1" && [ $n -lt "$2" ]; do sleep 1; n=$((n+1)); done; echo "waited $n s"; }
 for P in 8000 8001 8002; do (cd "$T" && python3 -m http.server $P --bind 127.0.0.1 >/dev/null 2>&1 &); done
+for P in 8000 8001 8002; do until_ "curl -sf -m 2 -o /dev/null http://127.0.0.1:$P/site/a.html" 40; done
 if [[ " $PART " == *" pages "* ]]; then
 echo "== the same as on the PC?"
 xcrun simctl launch "$DEV" $ID -check; until_ 'test -s "$D/got.json"' 60; sleep 1; cp "$D/got.json" "$OUT/" && python3 "$T/compare.py" pages "$OUT/got.json" || FAIL=1
