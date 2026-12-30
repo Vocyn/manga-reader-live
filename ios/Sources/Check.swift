@@ -18,11 +18,12 @@ enum Check {
         reader.event?("models ready, memory \(Int(memory())) MB, voices \(Voice.list.count), voice \(Voice.voice?.identifier ?? "none")")
         reader.browser.open(a[i + 1]); var n = 0
         reader.shots = { p in n += 1; if let c = p.cg, let d = UIImage(cgImage: c).pngData() { try? d.write(to: docs.appendingPathComponent("shot-\(n).png")) } }
-        await rest(3); reader.event?("play"); reader.start()
+        if a.contains("-hands") { for _ in 0..<60 where reader.browser.loading || reader.browser.address.isEmpty { await rest(0.25) }; await rest(1.5) } else { await rest(0.3) }          // the others press play before the page is there
+        reader.event?("play"); reader.start()
         guard a.contains("-hands") else { return }
         // The buttons, a tap on a bubble and scrolling by hand
         func act(_ t: String, _ s: Double, _ f: () async -> Void) async { reader.event?("hand \(t)"); await f(); await rest(s); reader.event?("after \(t) \(reader.state)") }
-        while reader.state != .reading { await rest(0.1) }
+        for _ in 0..<200 where reader.state != .reading { await rest(0.1) }
         await rest(1.2); await act("pause", 2.5) { reader.playOrPause() }; await act("resume", 1.5) { reader.playOrPause() }
         await act("skip", 1) { reader.skip(1) }; await act("back", 1) { reader.skip(-1) }; await act("tap 7", 1.2) { await reader.tapOn(7) }
         await act("pause", 1) { reader.playOrPause() }; await act("tap 2 in the pause", 1.2) { await reader.tapOn(2) }

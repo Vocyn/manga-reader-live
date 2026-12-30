@@ -22,6 +22,7 @@ if sys.argv[1]=="pages":
     print(f"models loaded in {got['load']:.1f} s, memory {got['memory']:.0f} MB")
 elif sys.argv[3]=="hands":
     L=[(float(a),b) for a,b in re.findall(r"^ *([\d.]+) (.*)$",open(sys.argv[2],encoding="utf8").read(),re.M)]
+    if not any(x.startswith("hand ") for _,x in L): sys.exit("NOT THE SAME: the reading never started")
     def part(name,k=0): i=[n for n,(t,x) in enumerate(L) if x=="hand "+name][k]; j=next((n for n in range(i+1,len(L)) if L[n][1].startswith("after ")),len(L)); return L[i][0],L[i+1:j],L[j][1] if j<len(L) else ""
     def test(what,ok): print(("fine  " if ok else "WRONG ")+what); 0 if ok else bad.append(what)
     says=lambda l:[int(x.split()[1]) for _,x in l if x.startswith("say ")]; w=lambda l:[t for t,x in l if x.startswith("word ")]; last=lambda t0:[int(x.split()[1]) for t,x in L if x.startswith("say ") and t<=t0][-1]

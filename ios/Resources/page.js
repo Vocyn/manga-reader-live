@@ -52,12 +52,13 @@ window.mr = (() => {
   // from: 0 = top of the picture at the top of the screen. null = in the middle if it fits, else its top
   async function place(from, smooth) {
     const r = rect(cur), H = innerHeight, s = scroller(cur);
-    const want = from != null ? 8 - from * r.height : r.height <= H ? (H - r.height) / 2 : 8, by = r.top - want;
+    const want = from != null ? Math.max(8 - from * r.height, Math.min(8, H - 8 - r.height)) : r.height <= H ? (H - r.height) / 2 : 8, by = r.top - want;
     if (Math.abs(by) < 3) return true;
     return !await slide(s, by, smooth ? 280 : 0);                                     // did not move: the end of the page
   }
   async function go(step, from) {                                                     // step 0: the picture on the screen, 1: the next, -1: the one before, null: stay
     let l = pages();
+    for (let k = 0; k < 24 && step === 0 && !l.some(loaded); k++) { await wait(250); l = pages() }     // the page is still loading
     if (step !== null) {
       if (step === 0) cur = l.slice().sort((a, b) => seen(b) - seen(a))[0] || null;
       else {

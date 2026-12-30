@@ -28,7 +28,10 @@ final class Reader: ObservableObject {
     private var host: String? { browser.web.url?.host.map { Browser.site($0) } }
 
     init() {
-        browser.left = { [weak self] in self?.stop(); self?.direction() }
+        browser.left = { [weak self] in                       // another page. Play was pressed before it was there: start on it
+            guard let self else { return }; let early = self.state == .busy
+            self.stop(); self.direction(); if early { self.event?("page came after play"); self.start() }
+        }
         browser.tapped = { [weak self] p in self?.tap(p) }
         Task { do { try await brain.load(); loaded = true; event?("loaded") } catch { status = "The reading models didn't load: \(error.localizedDescription)"; event?("error \(error)") } }
     }
@@ -100,7 +103,7 @@ final class Reader: ObservableObject {
         part = p; size = (W, H)
         let place: (Box) -> Box = { Box(x0: p.x0 + $0.x0 / W * p.w, y0: p.y0 + $0.y0 / H * p.h, x1: p.x0 + $0.x1 / W * p.w, y1: p.y0 + $0.y1 / H * p.h) }
         // A picture taller than the screen: what is cut off below comes on the next screen, what was read before is not read again
-        let above = p.y0 > 0.004, below = p.y1 < 0.996; var next: Double? = below ? p.y1 : nil; let old = done
+        let above = p.y0 * s.h > 4, below = (1 - p.y1) * s.h > 12; var next: Double? = below ? p.y1 : nil; let old = done
         let mine = f.units.filter { u in
             let b = u.balloon ?? u.box, q = place(b)
             if old.contains(where: { $0.shared(q) > 0.5 * min(q.area, $0.area) }) { return false }
