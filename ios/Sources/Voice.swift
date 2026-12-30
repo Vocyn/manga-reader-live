@@ -47,8 +47,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         return await withCheckedContinuation { done = $0; s.speak(u) }
     }
     func pause() { held = true; s.pauseSpeaking(at: .immediate) }
-    /// False when there is nothing to go on with
-    func resume() -> Bool { held = false; return s.continueSpeaking() }
+    /// False when it was in the middle of something and cannot go on
+    func resume() -> Bool { held = false; return now == nil || s.continueSpeaking() }
     func stop() { if let u = now { if held { fresh() } else { s.stopSpeaking(at: .immediate) }; finish(u, false) } }
     private func finish(_ u: AVSpeechUtterance, _ whole: Bool) {
         guard now === u else { return }
