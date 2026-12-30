@@ -25,8 +25,9 @@ enum Check {
         func act(_ t: String, _ s: Double, _ f: () async -> Void) async { reader.event?("hand \(t)"); await f(); await rest(s); reader.event?("after \(t) \(reader.state)") }
         for _ in 0..<200 where reader.state != .reading { await rest(0.1) }
         await rest(1.2); await act("pause", 2.5) { reader.playOrPause() }; await act("resume", 1.5) { reader.playOrPause() }
-        await act("skip", 1) { reader.skip(1) }; await act("back", 1) { reader.skip(-1) }; await act("tap 8", 1) { await reader.tapOn(8) }; await act("back over a sound", 1) { reader.skip(-1) }
+        await act("skip", 1) { reader.skip(1) }; await act("back", 1) { reader.skip(-1) }; await act("tap 8", 0.4) { await reader.tapOn(8) }; await act("back over a sound", 1) { reader.skip(-1) }
         await act("pause", 1) { reader.playOrPause() }; await act("tap 2 in the pause", 1.2) { await reader.tapOn(2) }
+        for _ in 0..<4 { await act("pause again", 0.6) { reader.playOrPause() }; await act("skip in the pause", 1) { reader.skip(1) } }
         await act("scroll to the third page", 4) { _ = try? await reader.browser.call("document.scrollingElement.scrollTo({top: document.querySelectorAll('p img')[2].getBoundingClientRect().top + scrollY - 60, behavior: 'instant'})") }
         await act("other direction", 3) { reader.right = false; reader.start() }
         await act("load again", 2.5) { reader.stop(); reader.browser.web.reload() }; await act("play again", 3) { reader.start() }; reader.stop(); reader.event?("end")

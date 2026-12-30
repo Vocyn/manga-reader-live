@@ -51,7 +51,7 @@ final class Reader: ObservableObject {
         switch state {
         case .idle: start()
         case .busy, .reading: state = .paused; voice.pause(); status = "Paused"; Task { try? await browser.call("mr.unhide()") }
-        case .paused: Task { if (try? await browser.call("return mr.near()")) as? Bool == true, work != nil { state = .reading; status = ""; voice.resume() } else { start() } }      // scrolled away: read what is on the screen now
+        case .paused: Task { if (try? await browser.call("return mr.near()")) as? Bool == true, work != nil { state = .reading; status = ""; if !voice.resume() { jump = at; voice.stop() } } else { start() } }      // scrolled away: read what is on the screen now
         }
     }
     func start() { let old = work; old?.cancel(); voice.stop(); state = .busy; status = "Looking at the page…"; lastEnd = nil; voice.ready(); work = Task { await old?.value; if !Task.isCancelled { await run() } } }
@@ -164,7 +164,7 @@ final class Reader: ObservableObject {
         }
         lastEnd = Date()
         let two: (Double?) -> String = { $0.map { String(format: "%.2f", $0) } ?? "-" }
-        note("page \(s.n + 1)/\(s.of) \(pic.w)x\(pic.h): snapshot \(two(t1.timeIntervalSince(t0))) s, bubbles \(mine.count) in \(two(f.seconds)) s, \(f.panels) panels, reading \(two(times > 0 ? readTime / Double(times) : nil)) s each, first word after \(two(first)) s, pause between pages \(two(gap)) s, voice start \(two(voiceWait)) s, spoken \(spoken), words lit \(told), memory \(Int(memory())) MB")
+        note("page \(s.n + 1)/\(s.of) \(pic.w)x\(pic.h): snapshot \(two(t1.timeIntervalSince(t0))) s, bubbles \(mine.count) in \(two(f.seconds)) s, \(f.panels) panels, reading \(two(times > 0 ? readTime / Double(times) : nil)) s each, first word after \(two(first)) s, pause between pages \(two(gap)) s, voice start \(two(voiceWait)) s, spoken \(spoken), words lit \(told), voice restarted \(voice.restarts), memory \(Int(memory())) MB")
         if spoken == 0 { try await Task.sleep(nanoseconds: 1_300_000_000) }                                // a page without words: time to look at it
         if let n = next { return max(n, p.y0 + 0.3 * p.h) }
         return nil

@@ -3,9 +3,9 @@ import AVFoundation
 /// The narrator: one of the voices that are on the iPhone. Tells which word is being spoken.
 @MainActor
 final class Voice: NSObject, AVSpeechSynthesizerDelegate {
-    private let s = AVSpeechSynthesizer()
+    private var s = AVSpeechSynthesizer(), held = false
     private var now: AVSpeechUtterance?, done: CheckedContinuation<Bool, Never>?, word: ((NSRange) -> Void)?, asked = Date(), guardTask: Task<Void, Never>?
-    private(set) var wait = 0.0, words = 0                   // seconds until the voice started, words it told us about: for the details screen
+    private(set) var wait = 0.0, words = 0, restarts = 0                   // seconds until the voice started, words it told us about: for the details screen
     static let speed = "speed", chosen = "voice"
 
     override init() { super.init(); s.delegate = self }
@@ -24,25 +24,32 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         let a = AVAudioSession.sharedInstance()
         try? a.setCategory(.playback, mode: .spokenAudio); try? a.setActive(true)
     }
+    /// Apple's voice can stay stuck after pause and stop, or never answer. A fresh one always speaks.
+    private func fresh() { s.delegate = nil; s.stopSpeaking(at: .immediate); s = AVSpeechSynthesizer(); s.delegate = self; held = false }
+    private func utter(_ t: String) -> AVSpeechUtterance {
+        let u = AVSpeechUtterance(string: t), k = UserDefaults.standard.double(forKey: Voice.speed)
+        u.voice = Voice.voice; u.rate = Float(k > 0 ? k : 0.5); u.postUtteranceDelay = 0.05; return u
+    }
     /// True when it was spoken to the end, false when it was stopped
     func say(_ t: String, word: @escaping (NSRange) -> Void) async -> Bool {
-        stop()
-        let u = AVSpeechUtterance(string: t), k = UserDefaults.standard.double(forKey: Voice.speed), r = k > 0 ? k : 0.5
-        u.voice = Voice.voice; u.rate = Float(r); u.postUtteranceDelay = 0.05
-        now = u; self.word = word; asked = Date(); wait = 0; words = 0
-        // Apple's voice sometimes never answers. Then the app goes on instead of standing still.
-        if s.isPaused { s.continueSpeaking() }
+        stop(); if held || s.isPaused || s.isSpeaking { fresh() }
+        let u = utter(t); now = u; self.word = word; asked = Date(); wait = 0; words = 0
         let most = 8 + Double(t.count) * 0.25
         guardTask = Task { [weak self] in
-            var left = most
-            while left > 0 { try? await Task.sleep(nanoseconds: 500_000_000); if Task.isCancelled { return }; if self?.s.isPaused != true { left -= 0.5 } }
-            if self?.now === u { self?.s.stopSpeaking(at: .immediate); self?.finish(u, true) }
+            var time = 0.0, again = false
+            while time < most {
+                try? await Task.sleep(nanoseconds: 500_000_000); guard let self, !Task.isCancelled else { return }
+                if !self.held { time += 0.5 }
+                if time >= 3, self.wait == 0, !again { again = true; self.restarts += 1; self.fresh(); let n = self.utter(t); self.now = n; self.s.speak(n) }
+            }
+            if let self, let n = self.now { self.fresh(); self.finish(n, true) }
         }
         return await withCheckedContinuation { done = $0; s.speak(u) }
     }
-    func pause() { s.pauseSpeaking(at: .immediate) }
-    func resume() { s.continueSpeaking() }
-    func stop() { if let u = now { s.stopSpeaking(at: .immediate); finish(u, false) } }
+    func pause() { held = true; s.pauseSpeaking(at: .immediate) }
+    /// False when there is nothing to go on with
+    func resume() -> Bool { held = false; return s.continueSpeaking() }
+    func stop() { if let u = now { if held { fresh() } else { s.stopSpeaking(at: .immediate) }; finish(u, false) } }
     private func finish(_ u: AVSpeechUtterance, _ whole: Bool) {
         guard now === u else { return }
         now = nil; word = nil; guardTask?.cancel(); let d = done; done = nil; d?.resume(returning: whole)
