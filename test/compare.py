@@ -25,12 +25,13 @@ elif sys.argv[3]=="hands":
     if not any(x.startswith("hand ") for _,x in L): sys.exit("NOT THE SAME: the reading never started")
     def part(name,k=0): i=[n for n,(t,x) in enumerate(L) if x=="hand "+name][k]; j=next((n for n in range(i+1,len(L)) if L[n][1].startswith("after ")),len(L)); return L[i][0],L[i+1:j],L[j][1] if j<len(L) else ""
     def test(what,ok): print(("fine  " if ok else "WRONG ")+what); 0 if ok else bad.append(what)
-    says=lambda l:[int(x.split()[1]) for _,x in l if x.startswith("say ")]; w=lambda l:[t for t,x in l if x.startswith("word ")]; last=lambda t0:[int(x.split()[1]) for t,x in L if x.startswith("say ") and t<=t0][-1]
+    says=lambda l:[int(x.split()[1]) for _,x in l if x.startswith("say ")]; w=lambda l:[t for t,x in l if x.startswith("word ")]; last=lambda name:[int(x.split()[1]) for t,x in L[:[x for _,x in L].index("hand "+name)] if x.startswith("say ")][-1]
     t,l,a=part("pause"); test("pause: silent, and stays paused",not [x for x in w(l) if x>t+.35] and a.endswith("paused"))
     t,l,a=part("resume"); test("resume: goes on",bool(w(l)))
-    t,l,a=part("skip"); test("skip: next bubble",says(l)[:1]==[last(t)+1])
-    t,l,a=part("back"); test("back: bubble before",says(l)[:1]==[last(t)-1])
-    t,l,a=part("tap 7"); test("tap: reads from there",says(l)[:1]==[7])
+    t,l,a=part("skip"); test("skip: next bubble",says(l)[:1]==[last("skip")+1])
+    t,l,a=part("back"); test("back: bubble before",says(l)[:1]==[last("back")-1])
+    t,l,a=part("tap 8"); test("tap: reads from there",says(l)[:1]==[8])
+    t,l,a=part("back over a sound"); test("back, over a sound that is not read",says(l)[:1]==[6])
     t,l,a=part("tap 2 in the pause"); test("tap while paused: reads from there",says(l)[:1]==[2])
     t,l,a=part("scroll to the third page"); d={same(i["text"]) for i in truth["dark"]["items"]}; test("scrolled by hand: reads what is on the screen",any(same(x.split(" ",2)[2]) in d for _,x in l if x.startswith("say ")))
     t,l,a=part("other direction"); s=[same(x.split(" ",2)[2]) for _,x in l if x.startswith("say ")]; test("starts again after changing the direction",bool(s))

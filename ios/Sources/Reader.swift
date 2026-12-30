@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 
 /// The models, on their own thread, one job after the other
 actor Brain {
@@ -24,7 +25,7 @@ final class Reader: ObservableObject {
     let browser = Browser(), voice = Voice(), brain = Brain()
     var event: ((String) -> Void)?, shots: ((Picture) -> Void)?                            // only for the test in the simulator
     private struct Moved: Error {}
-    private var work: Task<Void, Never>?, jump: Int?, at = 0, count = 0, units: [Unit] = [], part = Box(x0: 0, y0: 0, x1: 1, y1: 1), size = (1.0, 1.0), lastEnd: Date?
+    private var work: Task<Void, Never>?, jump: Int?, back = false, at = 0, count = 0, units: [Unit] = [], part = Box(x0: 0, y0: 0, x1: 1, y1: 1), size = (1.0, 1.0), lastEnd: Date?
     private var host: String? { browser.web.url?.host.map { Browser.site($0) } }
 
     init() {
@@ -33,10 +34,19 @@ final class Reader: ObservableObject {
             self.stop(); self.direction(); if early { self.event?("page came after play"); self.start() }
         }
         browser.tapped = { [weak self] p in self?.tap(p) }
+        // A call, or the headphones came off: pause
+        for n in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification] {
+            NotificationCenter.default.addObserver(forName: n, object: nil, queue: .main) { [weak self] m in
+                let began = m.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt == AVAudioSession.InterruptionType.began.rawValue
+                let off = m.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue
+                if began || off { Task { @MainActor in self?.pause() } }
+            }
+        }
         Task { do { try await brain.load(); loaded = true; event?("loaded") } catch { status = "The reading models didn't load: \(error.localizedDescription)"; event?("error \(error)") } }
     }
     func direction() { if let h = host { right = UserDefaults.standard.object(forKey: "right." + h) as? Bool ?? true } }
 
+    func pause() { if state == .busy || state == .reading { event?("paused by the phone"); playOrPause() } }
     func playOrPause() {
         switch state {
         case .idle: start()
@@ -51,7 +61,7 @@ final class Reader: ObservableObject {
         Task { try? await browser.call("mr.clear(); mr.unhide()") }
     }
     /// The bubble before or after this one
-    func skip(_ by: Int) { guard state == .reading || state == .paused, count > 0 else { return }; jump = max(0, at + by); if state == .paused { state = .reading; status = "" }; voice.stop() }
+    func skip(_ by: Int) { guard state == .reading || state == .paused, count > 0 else { return }; jump = max(0, at + by); back = by < 0; if state == .paused { state = .reading; status = "" }; voice.stop() }
     /// A tap on a bubble reads from there
     private func tap(_ p: CGPoint) {
         guard state == .reading || state == .paused else { return }
@@ -59,7 +69,7 @@ final class Reader: ObservableObject {
             let k = browser.web.bounds.width
             guard let d = try? await browser.call("const v = window.visualViewport; return mr.hit(v.offsetLeft + x * v.width / w, v.offsetTop + y * v.width / w)", ["x": p.x, "y": p.y, "w": k]) as? [String: Any], d["same"] as? Bool == true, let x = d["x"] as? Double, let y = d["y"] as? Double else { return }
             let px = (x - part.x0) / part.w * size.0, py = (y - part.y0) / part.h * size.1
-            if let i = units.firstIndex(where: { let b = $0.balloon ?? $0.box; return px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1 }) { jump = i; if state == .paused { state = .reading; status = "" }; voice.stop() }
+            if let i = units.firstIndex(where: { let b = $0.balloon ?? $0.box; return px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1 }) { jump = i; back = false; if state == .paused { state = .reading; status = "" }; voice.stop() }
         }
     }
     /// Only for the test: a tap in the middle of bubble i
@@ -89,7 +99,7 @@ final class Reader: ObservableObject {
     /// The first picture. Waits for a page that is still loading
     private func begin() async throws -> Spot? {
         let end = Date().addingTimeInterval(20); var quiet = 0
-        while Date() < end && quiet < 6 {
+        while Date() < end && quiet < 2 {
             if (try? await browser.call("return typeof window.mr !== 'undefined'")) as? Bool == true, let s = try? await browser.go(0) { return s }
             try await Task.sleep(nanoseconds: 250_000_000); quiet = browser.loading ? 0 : quiet + 1
         }
@@ -132,7 +142,11 @@ final class Reader: ObservableObject {
             try await gate(); at = i
             if try await browser.call("return mr.near(b)", ["b": list(mine[i].balloon ?? mine[i].box)]) as? Bool == false { throw Moved() }
             let r = try await reads[i].value; if jump == nil && times <= i { readTime += r.seconds; times = i + 1 }
-            guard Prose.isSaid(r.said.text, free: mine[i].free, sure: r.said.sure) else { i = jump ?? i + 1; jump = nil; continue }
+            guard Prose.isSaid(r.said.text, free: mine[i].free, sure: r.said.sure) else {                    // a sound or a stray sign: over it, in the direction the user went
+                if let j = jump { i = j; jump = nil } else if back && i > 0 { i -= 1 } else { back = false; i += 1 }
+                continue
+            }
+            if jump == nil { back = false }
             let say = Prose.spoken(r.said.text), b = mine[i].balloon ?? mine[i].box
             try await browser.call("mr.mark(b, w, all)", ["b": list(b), "w": r.said.words.map(list), "all": all])
             if first == nil { first = Date().timeIntervalSince(t0) }

@@ -43,7 +43,7 @@ struct Main: View {
         .background(Color(white: 0.07).ignoresSafeArea())
         .sheet(isPresented: $settings) { Settings(reader: reader) }
         .onAppear { browser.opened = { u, t in remember(u, t) } }
-        .onChange(of: phase) { _, p in if p == .background, reader.state == .reading || reader.state == .busy { reader.playOrPause() } }
+        .onChange(of: phase) { _, p in if p == .background { reader.pause() } }
     }
     private func remember(_ u: URL, _ title: String) {
         guard u.scheme?.hasPrefix("http") == true, let h = u.host, !h.contains("duckduckgo") else { return }

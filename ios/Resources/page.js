@@ -58,7 +58,7 @@ window.mr = (() => {
   }
   async function go(step, from) {                                                     // step 0: the picture on the screen, 1: the next, -1: the one before, null: stay
     let l = pages();
-    for (let k = 0; k < 24 && step === 0 && !l.some(loaded); k++) { await wait(250); l = pages() }     // the page is still loading
+    for (let k = 0; k < 12 && step === 0 && !l.some(loaded); k++) { await wait(250); l = pages() }     // the page is still loading
     if (step !== null) {
       if (step === 0) cur = l.slice().sort((a, b) => seen(b) - seen(a))[0] || null;
       else {
