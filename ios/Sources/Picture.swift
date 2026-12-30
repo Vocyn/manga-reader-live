@@ -51,7 +51,7 @@ struct Picture {
         for i in 0..<to {
             if mean && s > 1 {
                 let l = Double(i) * s, r = min(Double(from), l + s), i0 = Int(l), i1 = min(from, Int(r.rounded(.up))); a.append(i0); n.append(i1 - i0)
-                for j in i0..<i1 { ws.append(Float((min(r, Double(j + 1)) - max(l, Double(j))) / (r - l))) }
+                for j in i0..<i1 { let a: Double = max(l, Double(j)), b: Double = min(r, Double(j + 1)); ws.append(Float((b - a) / (r - l))) }
             } else {
                 let c = (Double(i) + 0.5) * s - 0.5, f = c.rounded(.down), i0 = Int(f), t = Float(c - f)
                 if i0 < 0 { a.append(0); n.append(1); ws.append(1) } else if i0 >= from - 1 { a.append(from - 1); n.append(1); ws.append(1) } else { a.append(i0); n.append(2); ws.append(1 - t); ws.append(t) }

@@ -1,7 +1,7 @@
 import Foundation
 
 /// Cleans up what the model read: joins words split at the end of a line, parts glued ones, and decides what is said aloud.
-enum Text {
+enum Prose {
     /// 370,000 English words, sorted, one a line; looked up by halving, so it needs hardly any memory
     private static let known: Data = (try? Data(contentsOf: URL(fileURLWithPath: file("words", "txt")), options: .mappedIfSafe)) ?? Data()
     static func isKnown(_ w: String) -> Bool {

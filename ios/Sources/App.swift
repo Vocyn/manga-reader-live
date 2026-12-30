@@ -13,14 +13,16 @@ struct MangaLive: App {
 }
 
 /// A site on the start screen: where the user was last
-struct Place: Codable, Identifiable, Equatable { var name: String, url: String; var id: String { URL(string: url)?.host.map(Browser.site) ?? url } }
+struct Place: Codable, Identifiable, Equatable { var name: String, url: String; var id: String { URL(string: url)?.host.map { Browser.site($0) } ?? url } }
 
 struct Main: View {
     @ObservedObject var reader: Reader
     @ObservedObject var browser: Browser
     @AppStorage("places") private var saved = Data()
     @AppStorage(Voice.speed) private var speed = 0.5
-    @State private var home = !ProcessInfo.processInfo.arguments.contains("-site"), text = "", settings = false
+    @State private var home = !ProcessInfo.processInfo.arguments.contains("-site")
+    @State private var text = ""
+    @State private var settings = false
     @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var phase
 
@@ -117,7 +119,8 @@ struct Settings: View {
     @ObservedObject var reader: Reader
     @AppStorage(Voice.speed) private var speed = 0.5
     @AppStorage(Voice.chosen) private var chosen = ""
-    @State private var copied = false, list = Voice.list
+    @State private var copied = false
+    @State private var list = Voice.list
     @Environment(\.dismiss) private var dismiss
     private func kind(_ v: AVSpeechSynthesisVoice) -> String { v.quality == .premium ? "best" : v.quality == .enhanced ? "better" : "basic" }
     var body: some View {

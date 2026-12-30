@@ -3,7 +3,7 @@ import SwiftUI
 /// The models, on their own thread, one job after the other
 actor Brain {
     private var finder: Finder?, words: Words?
-    func load() throws { if finder == nil { finder = try Finder(); words = try Words(); Text.warm() } }
+    func load() throws { if finder == nil { finder = try Finder(); words = try Words(); Prose.warm() } }
     func find(_ p: Picture, right: Bool) throws -> (units: [Unit], panels: Int, seconds: Double) {
         let a = Date(), seen = try finder!.look(p), f = Panels(p)
         return (Order.order(Finder.units(seen), f, right), f.boxes.count, Date().timeIntervalSince(a))
@@ -15,13 +15,16 @@ actor Brain {
 @MainActor
 final class Reader: ObservableObject {
     enum State { case idle, busy, reading, paused }
-    @Published var state = State.idle, status = "", details: [String] = [], loaded = false
+    @Published var state = State.idle
+    @Published var status = ""
+    @Published var details: [String] = []
+    @Published var loaded = false
     @Published var right = true { didSet { if let h = host, right != oldValue { UserDefaults.standard.set(right, forKey: "right." + h) } } }
     @AppStorage("boxes") var boxes = false
     let browser = Browser(), voice = Voice(), brain = Brain()
     var event: ((String) -> Void)?                            // only for the test in the simulator
     private var work: Task<Void, Never>?, jump: Int?, at = 0, count = 0, units: [Unit] = [], part = Box(x0: 0, y0: 0, x1: 1, y1: 1), size = (1.0, 1.0), lastEnd: Date?
-    private var host: String? { browser.web.url?.host.map(Browser.site) }
+    private var host: String? { browser.web.url?.host.map { Browser.site($0) } }
 
     init() {
         browser.left = { [weak self] in self?.stop(); self?.direction() }
@@ -103,8 +106,8 @@ final class Reader: ObservableObject {
         while i < mine.count {
             try await gate(); at = i
             let r = try await reads[i].value; if jump == nil && times <= i { readTime += r.seconds; times = i + 1 }
-            guard Text.isSaid(r.said.text, free: mine[i].free, sure: r.said.sure) else { i = jump ?? i + 1; jump = nil; continue }
-            let say = Text.spoken(r.said.text), b = mine[i].balloon ?? mine[i].box
+            guard Prose.isSaid(r.said.text, free: mine[i].free, sure: r.said.sure) else { i = jump ?? i + 1; jump = nil; continue }
+            let say = Prose.spoken(r.said.text), b = mine[i].balloon ?? mine[i].box
             try await browser.call("mr.mark(b, w, all)", ["b": list(b), "w": r.said.words.map(list), "all": all])
             if first == nil { first = Date().timeIntervalSince(t0) }
             if say.contains(where: { $0.isLetter || $0.isNumber }) {

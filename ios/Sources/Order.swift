@@ -12,7 +12,9 @@ struct Panels {
         let s = k < 1 ? pic.resized(Int((Double(pic.w) * k).rounded(.toNearestOrEven)), Int((Double(pic.h) * k).rounded(.toNearestOrEven)), mean: true) : pic
         w = s.w; h = s.h; let W = s.w, H = s.h, n = W * H, w1 = double ? Double(W) / 2 : Double(W)
         var grey = [UInt8](repeating: 0, count: n)
-        for i in 0..<n { grey[i] = UInt8((Int(s.p[i * 3]) * 4899 + Int(s.p[i * 3 + 1]) * 9617 + Int(s.p[i * 3 + 2]) * 1868 + 8192) >> 14) }
+        s.p.withUnsafeBufferPointer { q in
+            for i in 0..<n { let r = Int(q[i * 3]) * 4899, g = Int(q[i * 3 + 1]) * 9617, b = Int(q[i * 3 + 2]) * 1868; grey[i] = UInt8((r + g + b + 8192) >> 14) }
+        }
         for white in [true, false] {
             // 1. the space around the panels: big patches of paper that reach the edge of the page
             var out = [Bool](repeating: false, count: n), seen = [Bool](repeating: false, count: n), any = false

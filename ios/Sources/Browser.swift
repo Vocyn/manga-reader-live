@@ -17,7 +17,12 @@ struct Shot { let pic: Picture, part: Box }
 @MainActor
 final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, UIGestureRecognizerDelegate {
     let web: WKWebView
-    @Published var address = "", title = "", loading = false, canBack = false, canForward = false, trouble: String?
+    @Published var address = ""
+    @Published var title = ""
+    @Published var loading = false
+    @Published var canBack = false
+    @Published var canForward = false
+    @Published var trouble: String?
     var tapped: ((CGPoint) -> Void)?, left: (() -> Void)?, opened: ((URL, String) -> Void)?
     private let world = WKContentWorld.world(name: "reader")
     private var watch: [NSKeyValueObservation] = [], settled = false
@@ -88,7 +93,7 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         if a.navigationType == .linkActivated, let u = a.request.url, let h = u.host, let from = w.url?.host, Browser.site(h) == Browser.site(from) { w.load(a.request) }
         return nil
     }
-    static func site(_ host: String) -> String { host.split(separator: ".").suffix(2).joined(separator: ".") }
+    nonisolated static func site(_ host: String) -> String { host.split(separator: ".").suffix(2).joined(separator: ".") }
 }
 
 struct Trouble: LocalizedError { let text: String; init(_ t: String) { text = t }; var errorDescription: String? { text } }

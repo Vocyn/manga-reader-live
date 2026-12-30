@@ -64,7 +64,7 @@ struct Words {
             if let r = rows.last?.last, (l.box.y0 + l.box.y1) / 2 < r.box.y1 - 0.25 * r.box.h { rows[rows.count - 1].append(l) } else { rows.append([l]) }
         }
         rows = rows.map { $0.enumerated().sorted { ($0.element.box.x0, $0.offset) < ($1.element.box.x0, $1.offset) }.map(\.element) }
-        let text = Text.glue(rows.map { $0.map { $0.text.trimmingCharacters(in: .whitespaces) }.joined(separator: " ") })
+        let text = Prose.glue(rows.map { $0.map { $0.text.trimmingCharacters(in: .whitespaces) }.joined(separator: " ") })
         let sure = ls.isEmpty ? 0 : ls.map(\.sure).reduce(0, +) / Double(ls.count)
         return Said(text: text, sure: sure, words: Words.places(text, rows.flatMap { $0 }).map { b in
             Box(x0: Double(x0) + (b.x0 - 24) / k, y0: Double(y0) + (b.y0 - 24) / k, x1: Double(x0) + (b.x1 - 24) / k, y1: Double(y0) + (b.y1 - 24) / k) })

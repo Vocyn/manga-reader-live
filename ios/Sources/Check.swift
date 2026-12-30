@@ -23,14 +23,14 @@ enum Check {
         do {
             let dir = docs.appendingPathComponent("pages"), truth = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("truth.json"))) as! [String: [String: Any]]
             let text = try JSONSerialization.jsonObject(with: Data(contentsOf: dir.appendingPathComponent("text.json"))) as! [String: [[Any]]]
-            out["unglue"] = text["unglue"]!.map { [$0[0], Text.unglue($0[0] as! String)] }; out["glue"] = text["glue"]!.map { [$0[0], Text.glue($0[0] as! [String])] }
-            let t0 = Date(), finder = try Finder(), words = try Words(); Text.warm(); out["load"] = Date().timeIntervalSince(t0); var res: [String: Any] = [:]
+            out["unglue"] = text["unglue"]!.map { [$0[0], Prose.unglue($0[0] as! String)] }; out["glue"] = text["glue"]!.map { [$0[0], Prose.glue($0[0] as! [String])] }
+            let t0 = Date(), finder = try Finder(), words = try Words(); Prose.warm(); out["load"] = Date().timeIntervalSince(t0); var res: [String: Any] = [:]
             for (n, t) in truth {
                 guard let i = UIImage(contentsOfFile: dir.appendingPathComponent(n + ".png").path)?.cgImage, let p = Picture(i) else { throw Trouble("no picture \(n)") }
                 let a = Date(), seen = try finder.look(p), b = Date(), f = Panels(p), us = Order.order(Finder.units(seen), f, t["right"] as! Bool), c = Date()
                 let list = try us.map { u -> [String: Any] in
                     let s = try words.read(p, u.box)
-                    return ["box": [u.box.x0, u.box.y0, u.box.x1, u.box.y1], "text": s.text, "sure": s.sure, "free": u.free, "said": Text.isSaid(s.text, free: u.free, sure: s.sure), "spoken": Text.spoken(s.text), "words": s.words.map { [$0.x0, $0.y0, $0.x1, $0.y1] }]
+                    return ["box": [u.box.x0, u.box.y0, u.box.x1, u.box.y1], "text": s.text, "sure": s.sure, "free": u.free, "said": Prose.isSaid(s.text, free: u.free, sure: s.sure), "spoken": Prose.spoken(s.text), "words": s.words.map { [$0.x0, $0.y0, $0.x1, $0.y1] }]
                 }
                 res[n] = ["size": [p.w, p.h], "panels": f.boxes.count, "units": list, "find": b.timeIntervalSince(a), "order": c.timeIntervalSince(b), "read": Date().timeIntervalSince(c)]
             }
