@@ -20,12 +20,27 @@ if sys.argv[1]=="pages":
         if not ok or low<.8 or not near or g["panels"]!=e["panels"]: bad.append((n,len(E),len(G),low,diff,e["panels"],g["panels"]))
         print(f"{n}: bubbles {len(G)} (PC {len(E)}), smallest overlap {low:.2f}, panels {g['panels']} (PC {e['panels']}), text the same {len(E)-len(diff)} of {len(E)} {diff or ''} | find {g['find']:.2f} s, order {g['order']:.2f} s, read {g['read']:.2f} s")
     print(f"models loaded in {got['load']:.1f} s, memory {got['memory']:.0f} MB")
+elif sys.argv[3]=="hands":
+    L=[(float(a),b) for a,b in re.findall(r"^ *([\d.]+) (.*)$",open(sys.argv[2],encoding="utf8").read(),re.M)]
+    def part(name,k=0): i=[n for n,(t,x) in enumerate(L) if x=="hand "+name][k]; j=next((n for n in range(i+1,len(L)) if L[n][1].startswith("after ")),len(L)); return L[i][0],L[i+1:j],L[j][1] if j<len(L) else ""
+    def test(what,ok): print(("fine  " if ok else "WRONG ")+what); 0 if ok else bad.append(what)
+    says=lambda l:[int(x.split()[1]) for _,x in l if x.startswith("say ")]; w=lambda l:[t for t,x in l if x.startswith("word ")]; last=lambda t0:[int(x.split()[1]) for t,x in L if x.startswith("say ") and t<=t0][-1]
+    t,l,a=part("pause"); test("pause: silent, and stays paused",not [x for x in w(l) if x>t+.35] and a.endswith("paused"))
+    t,l,a=part("resume"); test("resume: goes on",bool(w(l)))
+    t,l,a=part("skip"); test("skip: next bubble",says(l)[:1]==[last(t)+1])
+    t,l,a=part("back"); test("back: bubble before",says(l)[:1]==[last(t)-1])
+    t,l,a=part("tap 7"); test("tap: reads from there",says(l)[:1]==[7])
+    t,l,a=part("tap 2 in the pause"); test("tap while paused: reads from there",says(l)[:1]==[2])
+    t,l,a=part("scroll to the third page"); d={same(i["text"]) for i in truth["dark"]["items"]}; test("scrolled by hand: reads what is on the screen",any(same(x.split(" ",2)[2]) in d for _,x in l if x.startswith("say ")))
+    t,l,a=part("other direction"); s=[same(x.split(" ",2)[2]) for _,x in l if x.startswith("say ")]; test("starts again after changing the direction",bool(s))
+    t,l,a=part("load again"); test("loading again stops it",a.endswith("idle") and not [x for x in w(l) if x>t+.35])
+    t,l,a=part("play again"); test("play after loading again",bool(says(l)) and a.endswith("reading"))
 else:
     log=open(sys.argv[2],encoding="utf8").read(); pages={"a":["rows","slanted","dark","double"],"b":["dark","strip","slanted"]}[sys.argv[3]]
     want=[same(i["text"]) for n in pages for i in truth[n]["items"] if i["read"]]; said=[same(m) for m in re.findall(r"^ *[\d.]+ say \d+ (.*)$",log,re.M)]
     match=[next((k for k,w in enumerate(want) if difflib.SequenceMatcher(None,w,s).ratio()>.85),None) for s in said]; hits=[k for k in match if k is not None]
-    extra=[s for s,k in zip(said,match) if k is None]; missing=[w for k,w in enumerate(want) if k not in hits]; words=len(re.findall(r" word \d+ \d+",log))
-    print(f"site {sys.argv[3]}: read {len(set(hits))} of {len(want)}, in order {hits==sorted(hits)}, twice {len(hits)-len(set(hits))}, not on the pages {extra}, missing {missing}, words lit {words} of {sum(len(i['text'].split()) for n in pages for i in truth[n]['items'] if i['read'])}, reached the end {'end' in log.split()}")
+    extra=[s for s,k in zip(said,match) if k is None]; missing=[w for k,w in enumerate(want) if k not in hits]; words=sum(len(set(re.findall(r" word \d+ (\d+)",p))) for p in re.split(r" say ",log)[1:]); again=len(re.findall(" again ",log))
+    print(f"site {sys.argv[3]}: read {len(set(hits))} of {len(want)}, in order {hits==sorted(hits)}, twice {len(hits)-len(set(hits))}, not on the pages {extra}, missing {missing}, words lit {words} of {sum(len(i['text'].split()) for n in pages for i in truth[n]['items'] if i['read'])}, reached the end {'end' in log.split()}, looked again {again} times")
     if len(set(hits))<len(want) or hits!=sorted(hits) or len(hits)>len(set(hits)) or extra or "end" not in log.split(): bad.append("site")
 if bad: sys.exit("NOT THE SAME: "+str(bad)[:3000])
 print("all fine")

@@ -59,11 +59,12 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     func go(_ step: Int?, from: Double? = nil) async throws -> Spot? {
         Spot(try await call("return await mr.go(step, from)", ["step": step.map { $0 as Any } ?? NSNull(), "from": from.map { $0 as Any } ?? NSNull()]))
     }
+    func now() async throws -> Spot? { Spot(try await call("return mr.where()")) }
     /// A picture of what stands on the screen, only the manga page and only in memory
     func shot(_ s: Spot) async throws -> Shot {
         let k = web.bounds.width / s.vw, x = (s.x - s.vx) * k, y = (s.y - s.vy) * k, w = s.w * k, h = s.h * k
         let r = CGRect(x: x, y: y, width: w, height: h).intersection(web.bounds).integral.intersection(web.bounds)
-        guard r.width > 60, r.height > 60 else { throw Trouble("The page picture isn't on the screen.") }
+        guard r.width > 60, r.height > 60 else { throw Trouble("The page picture isn't on the screen. (\(Int(s.y)) + \(Int(s.h)) of \(Int(s.vh)))") }
         let c = WKSnapshotConfiguration(); c.rect = r
         let image = try await web.takeSnapshot(configuration: c)
         guard let cg = image.cgImage, let p = Picture(cg) else { throw Trouble("The iPhone gave no picture of the page.") }

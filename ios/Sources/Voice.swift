@@ -12,12 +12,13 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
 
     /// English voices, best first, without the joke voices
     static var list: [AVSpeechSynthesisVoice] {
-        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") && !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.identifier.contains("eloquence") }
+        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") && !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.identifier.contains("eloquence") && !$0.identifier.contains("speech.synthesis.voice") }           // the last two: robot voices from the nineties
             .sorted { ($0.quality.rawValue, $0.language == "en-US" ? 1 : 0, $1.name) > ($1.quality.rawValue, $1.language == "en-US" ? 1 : 0, $0.name) }
     }
     static var voice: AVSpeechSynthesisVoice? {
         if let id = UserDefaults.standard.string(forKey: chosen), let v = AVSpeechSynthesisVoice(identifier: id) { return v }
-        return list.first ?? AVSpeechSynthesisVoice(language: "en-US")
+        if let v = list.first, v.quality != .default { return v }
+        return AVSpeechSynthesisVoice(language: "en-US")
     }
     func ready() {
         let a = AVAudioSession.sharedInstance()
@@ -30,6 +31,7 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         u.voice = Voice.voice; u.rate = Float(r); u.postUtteranceDelay = 0.05
         now = u; self.word = word; asked = Date(); wait = 0; words = 0
         // Apple's voice sometimes never answers. Then the app goes on instead of standing still.
+        if s.isPaused { s.continueSpeaking() }
         let most = 8 + Double(t.count) * 0.25
         guardTask = Task { [weak self] in
             var left = most

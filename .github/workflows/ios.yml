@@ -40,8 +40,21 @@ jobs:
       - name: Build for the simulator
         run: |
           xcodebuild -project ios/MangaLive.xcodeproj -scheme MangaLive -configuration Release -sdk iphonesimulator -arch arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.txt 2>&1 || { grep -E "error: |fatal error|Undefined symbols|^ld: |referenced from" sim.txt | cut -c1-400 | sort -u | head -60; exit 1; }
-      - name: Try it
-        run: bash test/run.sh build/Build/Products/Release-iphonesimulator/MangaLive.app shots
+      - run: cd build/Build/Products/Release-iphonesimulator && zip -qry $GITHUB_WORKSPACE/sim.zip MangaLive.app
+      - uses: actions/upload-artifact@v4
+        with: { name: sim-app, path: sim.zip, retention-days: 1, compression-level: 0 }
+  try:
+    needs: simulator
+    runs-on: macos-26
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix: { part: [pages, a, b, hands] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: sim-app }
+      - run: unzip -q sim.zip && bash test/run.sh MangaLive.app shots ${{ matrix.part }}
       - uses: actions/upload-artifact@v4
         if: always()
-        with: { name: test-run, path: shots, retention-days: 7, if-no-files-found: ignore }
+        with: { name: "test-${{ matrix.part }}", path: shots, retention-days: 7, if-no-files-found: ignore }

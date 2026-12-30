@@ -33,20 +33,28 @@ window.mr = (() => {
   async function settle(put, most) {
     let was = null, still = 0; const end = Date.now() + (most || 9000);
     while (Date.now() < end) {
-      await wait(70); if (!cur || !cur.isConnected) return null;
+      await wait(50); if (!cur || !cur.isConnected) return null;
       const r = rect(cur), now = [r.top, r.height, r.width].map(Math.round).join();
       still = now === was ? still + 1 : 0; was = now;
-      if (still >= 2 && loaded(cur)) { if (put && !put()) { still = 0; continue } return where() }
+      if (still >= 2 && loaded(cur)) { if (put && !await put()) { still = 0; continue } return where() }
     }
     return loaded(cur) ? where() : null;
   }
+  // Own little scroll movement: the browser's smooth scrolling reports places that are not on the screen yet
+  async function slide(s, by, ms) {
+    const a = s.scrollTop, t = performance.now();
+    for (let k = 0; k < 1;) {
+      k = ms ? Math.min(1, (performance.now() - t) / ms) : 1; s.scrollTo({ top: a + by * (1 - (1 - k) ** 3), behavior: 'instant' });
+      if (k < 1) await new Promise(r => { const id = setTimeout(r, 40); requestAnimationFrame(() => { clearTimeout(id); r() }) });
+    }
+    return Math.abs(s.scrollTop - a) >= 2;
+  }
   // from: 0 = top of the picture at the top of the screen. null = in the middle if it fits, else its top
-  function place(from, smooth) {
+  async function place(from, smooth) {
     const r = rect(cur), H = innerHeight, s = scroller(cur);
     const want = from != null ? 8 - from * r.height : r.height <= H ? (H - r.height) / 2 : 8, by = r.top - want;
-    const before = s.scrollTop; if (Math.abs(by) < 3) return true;
-    const room = by > 0 ? s.scrollHeight - s.clientHeight - before : before; if (room < 2) return true;     // the end of the page
-    s.scrollBy({ top: by, behavior: smooth ? 'smooth' : 'instant' }); return false;
+    if (Math.abs(by) < 3) return true;
+    return !await slide(s, by, smooth ? 280 : 0);                                     // did not move: the end of the page
   }
   async function go(step, from) {                                                     // step 0: the picture on the screen, 1: the next, -1: the one before, null: stay
     let l = pages();
@@ -64,8 +72,10 @@ window.mr = (() => {
       }
     }
     if (!cur) return null;
-    curSrc = address(cur); place(from, true); let tries = 0;
-    const p = await settle(() => ++tries > 6 || place(from, tries < 2)); if (cur) curSrc = address(cur); return p;
+    curSrc = address(cur); const r = rect(cur);
+    if (step === 0 && from == null && r.height > innerHeight && r.top < 8) from = Math.min((8 - r.top) / r.height, 1 - (innerHeight - 16) / r.height);     // in the middle of a tall picture: start there
+    await place(from, true); let tries = 0;
+    const p = await settle(async () => ++tries > 6 || await place(from, false)); if (cur) curSrc = address(cur); return p;
   }
   // Floating ads, menus and cookie boxes would be in the picture: out of sight while the app reads, back afterwards
   function hide() {
@@ -112,6 +122,7 @@ window.mr = (() => {
     const e = pages().find(e => { const r = rect(e); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom }); if (!e) return null;
     const same = e === cur, r = rect(e); return { same, x: (x - r.x) / r.width, y: (y - r.y) / r.height };
   }
-  const near = () => !!cur && cur.isConnected && address(cur) === curSrc && seen(cur) > .3 * Math.min(rect(cur).width * rect(cur).height, innerWidth * innerHeight);
+  // Is the picture (and this bubble of it) still on the screen, or did the user scroll away?
+  const near = b => !!cur && cur.isConnected && address(cur) === curSrc && seen(cur) > .3 * Math.min(rect(cur).width * rect(cur).height, innerWidth * innerHeight) && (!b || rect(cur).top + b[3] * rect(cur).height > 10 && rect(cur).top + b[1] * rect(cur).height < innerHeight - 10);
   return { go, where, hide, unhide, mark, at, clear, hit, near, count: () => pages().length };
 })(); 0

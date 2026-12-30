@@ -22,7 +22,8 @@ final class Reader: ObservableObject {
     @Published var right = true { didSet { if let h = host, right != oldValue { UserDefaults.standard.set(right, forKey: "right." + h) } } }
     @AppStorage("boxes") var boxes = false
     let browser = Browser(), voice = Voice(), brain = Brain()
-    var event: ((String) -> Void)?                            // only for the test in the simulator
+    var event: ((String) -> Void)?, shots: ((Picture) -> Void)?                            // only for the test in the simulator
+    private struct Moved: Error {}
     private var work: Task<Void, Never>?, jump: Int?, at = 0, count = 0, units: [Unit] = [], part = Box(x0: 0, y0: 0, x1: 1, y1: 1), size = (1.0, 1.0), lastEnd: Date?
     private var host: String? { browser.web.url?.host.map { Browser.site($0) } }
 
@@ -58,6 +59,8 @@ final class Reader: ObservableObject {
             if let i = units.firstIndex(where: { let b = $0.balloon ?? $0.box; return px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1 }) { jump = i; if state == .paused { state = .reading; status = "" }; voice.stop() }
         }
     }
+    /// Only for the test: a tap in the middle of bubble i
+    func tapOn(_ i: Int) async { if i < units.count, let s = try? await browser.now() { let b = units[i].balloon ?? units[i].box, k = browser.web.bounds.width / s.vw; tap(CGPoint(x: (s.x + (part.x0 + (b.x0 + b.x1) / 2 / size.0 * part.w) * s.w) * k, y: (s.y + (part.y0 + (b.y0 + b.y1) / 2 / size.1 * part.h) * s.h) * k)) } }
     private func gate() async throws { while state == .paused { try await Task.sleep(nanoseconds: 80_000_000) }; try Task.checkCancellation() }
     private func note(_ t: String) { details.append(t); if details.count > 80 { details.removeFirst() }; event?(t) }
 
@@ -66,12 +69,14 @@ final class Reader: ObservableObject {
         do {
             try await brain.load(); var spot = try await browser.go(0)
             if spot == nil { status = "I can't see a manga page here. Open a chapter and press play."; note("no page found") }
-            let any = spot != nil; var done: [Box] = []
+            let any = spot != nil; var done: [Box] = [], from: Double?
             while let s = spot {
-                try await gate()
-                let more = try await screen(s, &done)
-                try await gate()
-                if let more { spot = try await browser.go(nil, from: more) } else { done = []; spot = try await browser.go(1) }
+                do {
+                    try await gate()
+                    from = try await screen(s, from, &done)
+                    try await gate(); try await browser.call("mr.clear()")
+                    if let from { spot = try await browser.go(nil, from: from) } else { done = []; spot = try await browser.go(1) }
+                } catch is Moved { event?("moved by hand"); done = []; from = nil; try await browser.call("mr.clear()"); spot = try await browser.go(0) }
             }
             if any { status = "That was the last page."; note("end") }
         } catch is CancellationError { return } catch { if Task.isCancelled { return }; status = error.localizedDescription; note("error \(error.localizedDescription)") }
@@ -79,9 +84,17 @@ final class Reader: ObservableObject {
         state = .idle; work = nil; UIApplication.shared.isIdleTimerDisabled = false
     }
     /// Reads what is on the screen of one picture. Gives back where to go on when the picture is taller than the screen, else nil.
-    private func screen(_ s: Spot, _ done: inout [Box]) async throws -> Double? {
-        try await browser.call("mr.clear(); mr.hide()")
-        let t0 = Date(), shot = try await browser.shot(s), t1 = Date()
+    private func screen(_ first_: Spot, _ from: Double?, _ done: inout [Box]) async throws -> Double? {
+        var s = first_, got: Shot?, t0 = Date(), t1 = Date(), tries = 0
+        while got == nil {                                    // again if the page moved while the picture was taken
+            try await browser.call("mr.clear(); mr.hide()"); t0 = Date()
+            do { let p = try await browser.shot(s); t1 = Date(); if let n = try await browser.now(), abs(n.y - s.y) < 2, abs(n.h - s.h) < 2, abs(n.x - s.x) < 2 { got = p } } catch let e as Trouble { if tries >= 4 { throw e } }
+            if got == nil {
+                tries += 1; event?("again \(tries)"); if tries > 8 { throw Trouble("The page doesn't stand still.") }
+                try await Task.sleep(nanoseconds: 150_000_000); guard let n = try await browser.go(nil, from: from) else { throw Trouble("The page picture went away.") }; s = n
+            }
+        }
+        let shot = got!; shots?(shot.pic)
         if shot.pic.blank { note("page \(s.n + 1): one colour only"); if s.of <= 1 { throw Trouble("This site doesn't let the app see the page.") } }
         let f = try await brain.find(shot.pic, right: right), W = Double(shot.pic.w), H = Double(shot.pic.h), p = shot.part
         part = p; size = (W, H)
@@ -105,13 +118,14 @@ final class Reader: ObservableObject {
         var i = 0, spoken = 0, first: Double?, gap: Double?, voiceWait = 0.0, told = 0, readTime = 0.0, times = 0
         while i < mine.count {
             try await gate(); at = i
+            if try await browser.call("return mr.near(b)", ["b": list(mine[i].balloon ?? mine[i].box)]) as? Bool == false { throw Moved() }
             let r = try await reads[i].value; if jump == nil && times <= i { readTime += r.seconds; times = i + 1 }
             guard Prose.isSaid(r.said.text, free: mine[i].free, sure: r.said.sure) else { i = jump ?? i + 1; jump = nil; continue }
             let say = Prose.spoken(r.said.text), b = mine[i].balloon ?? mine[i].box
             try await browser.call("mr.mark(b, w, all)", ["b": list(b), "w": r.said.words.map(list), "all": all])
             if first == nil { first = Date().timeIntervalSince(t0) }
             if say.contains(where: { $0.isLetter || $0.isNumber }) {
-                var starts: [Int] = [], n = 0; for w in say.split(separator: " ", omittingEmptySubsequences: false) { starts.append(n); n += w.utf16.count + 1 }
+                try await gate(); var starts: [Int] = [], n = 0; for w in say.split(separator: " ", omittingEmptySubsequences: false) { starts.append(n); n += w.utf16.count + 1 }
                 if let l = lastEnd, gap == nil { gap = Date().timeIntervalSince(l) }
                 event?("say \(i) \(say)")
                 _ = await voice.say(say) { [weak self] q in

@@ -16,8 +16,21 @@ enum Check {
         UserDefaults.standard.set(a.contains("-boxes"), forKey: "boxes")
         while !reader.loaded { try? await Task.sleep(nanoseconds: 100_000_000) }
         reader.event?("models ready, memory \(Int(memory())) MB, voices \(Voice.list.count), voice \(Voice.voice?.identifier ?? "none")")
-        reader.browser.open(a[i + 1]); try? await Task.sleep(nanoseconds: 3_000_000_000); reader.event?("play"); reader.start()
+        reader.browser.open(a[i + 1]); var n = 0
+        reader.shots = { p in n += 1; if let c = p.cg, let d = UIImage(cgImage: c).pngData() { try? d.write(to: docs.appendingPathComponent("shot-\(n).png")) } }
+        await rest(3); reader.event?("play"); reader.start()
+        guard a.contains("-hands") else { return }
+        // The buttons, a tap on a bubble and scrolling by hand
+        func act(_ t: String, _ s: Double, _ f: () async -> Void) async { reader.event?("hand \(t)"); await f(); await rest(s); reader.event?("after \(t) \(reader.state)") }
+        while reader.state != .reading { await rest(0.1) }
+        await rest(1.2); await act("pause", 2.5) { reader.playOrPause() }; await act("resume", 1.5) { reader.playOrPause() }
+        await act("skip", 1) { reader.skip(1) }; await act("back", 1) { reader.skip(-1) }; await act("tap 7", 1.2) { await reader.tapOn(7) }
+        await act("pause", 1) { reader.playOrPause() }; await act("tap 2 in the pause", 1.2) { await reader.tapOn(2) }
+        await act("scroll to the third page", 4) { _ = try? await reader.browser.call("document.scrollingElement.scrollTo({top: document.querySelectorAll('p img')[2].getBoundingClientRect().top + scrollY - 60, behavior: 'instant'})") }
+        await act("other direction", 3) { reader.right = false; reader.start() }
+        await act("load again", 2.5) { reader.stop(); reader.browser.web.reload() }; await act("play again", 3) { reader.start() }; reader.stop(); reader.event?("end")
     }
+    private static func rest(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
     private static func pages() -> [String: Any] {
         var out: [String: Any] = [:]
         do {
@@ -37,5 +50,14 @@ enum Check {
             out["pages"] = res; out["memory"] = memory()
         } catch { out["error"] = "\(error)" }
         return out
+    }
+}
+
+private extension Picture {
+    /// Back to an ordinary picture, so the test can keep what the app saw of the drawn pages
+    var cg: CGImage? {
+        var four = [UInt8](repeating: 255, count: w * h * 4); for i in 0..<w * h { four[i * 4] = p[i * 3]; four[i * 4 + 1] = p[i * 3 + 1]; four[i * 4 + 2] = p[i * 3 + 2] }
+        guard let d = CGDataProvider(data: Data(four) as CFData), let s = CGColorSpace(name: CGColorSpace.sRGB) else { return nil }
+        return CGImage(width: w, height: h, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: w * 4, space: s, bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.noneSkipLast.rawValue), provider: d, decode: nil, shouldInterpolate: false, intent: .defaultIntent)
     }
 }
