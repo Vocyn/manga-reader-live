@@ -1,0 +1,46 @@
+name: MangaLive
+options:
+  bundleIdPrefix: com.vocyn
+  deploymentTarget: { iOS: "17.0" }
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1"
+    CURRENT_PROJECT_VERSION: "1"
+    TARGETED_DEVICE_FAMILY: "1,2"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    CODE_SIGNING_ALLOWED: "NO"
+    CODE_SIGNING_REQUIRED: "NO"
+targets:
+  MangaLive:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+      - Assets.xcassets
+      - path: Resources
+        buildPhase: resources
+    dependencies:
+      - framework: Frameworks/onnxruntime.xcframework
+        embed: false
+      - sdk: libc++.tbd
+      - sdk: CoreML.framework
+        weak: true
+    info:
+      path: Info.plist
+      properties:
+        CFBundleDisplayName: Manga Live
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        UILaunchScreen: { UIColorName: Launch }
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        NSAppTransportSecurity: { NSAllowsArbitraryLoadsInWebContent: true, NSAllowsLocalNetworking: true }
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vocyn.mangalive
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Bridging.h
+        CLANG_CXX_LANGUAGE_STANDARD: c++20
+        CLANG_ENABLE_OBJC_ARC: "YES"
+        SWIFT_COMPILATION_MODE: wholemodule
+        OTHER_LDFLAGS: "$(inherited) -lc++"

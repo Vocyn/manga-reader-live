@@ -1,0 +1,10 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Test site A</title>
+<!-- Like a simple chapter page: ordinary pictures from another address, loaded late, a floating ad, an ad between the pages, comments below -->
+<style>body{margin:0;font:16px sans-serif;background:#fff}header{position:sticky;top:0;background:#222;color:#fff;padding:12px;z-index:5}p img{width:88%;margin:4px 6%;display:block;min-height:120px}.ad{position:fixed;left:0;right:0;bottom:0;height:120px;background:#fff;border-top:1px solid #aaa;z-index:9;padding:14px;font-weight:bold}.mid{width:300px;height:250px;margin:20px auto;display:block}</style>
+<header>MENU HOME POPULAR LATEST</header><h1>Chapter 1</h1><p>Read this chapter for free. Leave a comment below when you are done.</p><div id=c></div><p>COMMENTS: THIS CHAPTER WAS GREAT, CAN'T WAIT FOR THE NEXT ONE.</p><div style="height:500px"></div>
+<div class=ad>BUY A WALLET NOW AND KEEP YOUR COINS SAFE</div>
+<script>
+const cdn='http://127.0.0.1:8001/pages/',list=['rows','slanted','dark','double'];
+c.innerHTML=list.map((n,i)=>`<p><img data-src="${cdn+n}.png" src="${i<1?cdn+n+'.png':'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'}"></p>`+(i==1?`<img class=mid src="http://127.0.0.1:8002/site/ad.png">`:'')).join('');
+const o=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){const i=e.target;o.unobserve(i);setTimeout(()=>i.src=i.dataset.src,300)}}),{rootMargin:'300px'});document.querySelectorAll('p img').forEach(i=>o.observe(i));
+</script>

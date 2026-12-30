@@ -1,0 +1,141 @@
+import SwiftUI
+
+/// The models, on their own thread, one job after the other
+actor Brain {
+    private var finder: Finder?, words: Words?
+    func load() throws { if finder == nil { finder = try Finder(); words = try Words(); Text.warm() } }
+    func find(_ p: Picture, right: Bool) throws -> (units: [Unit], panels: Int, seconds: Double) {
+        let a = Date(), seen = try finder!.look(p), f = Panels(p)
+        return (Order.order(Finder.units(seen), f, right), f.boxes.count, Date().timeIntervalSince(a))
+    }
+    func read(_ p: Picture, _ u: Unit) throws -> (said: Said, seconds: Double) { try Task.checkCancellation(); let a = Date(); return (try words!.read(p, u.box), Date().timeIntervalSince(a)) }
+}
+
+/// Goes through the page: look at the picture, find the bubbles, read one ahead of the voice, highlight, move on.
+@MainActor
+final class Reader: ObservableObject {
+    enum State { case idle, busy, reading, paused }
+    @Published var state = State.idle, status = "", details: [String] = [], loaded = false
+    @Published var right = true { didSet { if let h = host, right != oldValue { UserDefaults.standard.set(right, forKey: "right." + h) } } }
+    @AppStorage("boxes") var boxes = false
+    let browser = Browser(), voice = Voice(), brain = Brain()
+    var event: ((String) -> Void)?                            // only for the test in the simulator
+    private var work: Task<Void, Never>?, jump: Int?, at = 0, count = 0, units: [Unit] = [], part = Box(x0: 0, y0: 0, x1: 1, y1: 1), size = (1.0, 1.0), lastEnd: Date?
+    private var host: String? { browser.web.url?.host.map(Browser.site) }
+
+    init() {
+        browser.left = { [weak self] in self?.stop(); self?.direction() }
+        browser.tapped = { [weak self] p in self?.tap(p) }
+        Task { do { try await brain.load(); loaded = true; event?("loaded") } catch { status = "The reading models didn't load: \(error.localizedDescription)"; event?("error \(error)") } }
+    }
+    func direction() { if let h = host { right = UserDefaults.standard.object(forKey: "right." + h) as? Bool ?? true } }
+
+    func playOrPause() {
+        switch state {
+        case .idle: start()
+        case .busy, .reading: state = .paused; voice.pause(); status = "Paused"; Task { try? await browser.call("mr.unhide()") }
+        case .paused: Task { if (try? await browser.call("return mr.near()")) as? Bool == true, work != nil { state = .reading; status = ""; voice.resume() } else { start() } }      // scrolled away: read what is on the screen now
+        }
+    }
+    func start() { let old = work; old?.cancel(); voice.stop(); state = .busy; status = "Looking at the page…"; lastEnd = nil; voice.ready(); work = Task { await old?.value; if !Task.isCancelled { await run() } } }
+    func stop() {
+        guard work != nil else { return }
+        work?.cancel(); work = nil; voice.stop(); state = .idle; status = ""; UIApplication.shared.isIdleTimerDisabled = false
+        Task { try? await browser.call("mr.clear(); mr.unhide()") }
+    }
+    /// The bubble before or after this one
+    func skip(_ by: Int) { guard state == .reading || state == .paused, count > 0 else { return }; jump = max(0, at + by); if state == .paused { state = .reading; status = "" }; voice.stop() }
+    /// A tap on a bubble reads from there
+    private func tap(_ p: CGPoint) {
+        guard state == .reading || state == .paused else { return }
+        Task {
+            let k = browser.web.bounds.width
+            guard let d = try? await browser.call("const v = window.visualViewport; return mr.hit(v.offsetLeft + x * v.width / w, v.offsetTop + y * v.width / w)", ["x": p.x, "y": p.y, "w": k]) as? [String: Any], d["same"] as? Bool == true, let x = d["x"] as? Double, let y = d["y"] as? Double else { return }
+            let px = (x - part.x0) / part.w * size.0, py = (y - part.y0) / part.h * size.1
+            if let i = units.firstIndex(where: { let b = $0.balloon ?? $0.box; return px >= b.x0 && px <= b.x1 && py >= b.y0 && py <= b.y1 }) { jump = i; if state == .paused { state = .reading; status = "" }; voice.stop() }
+        }
+    }
+    private func gate() async throws { while state == .paused { try await Task.sleep(nanoseconds: 80_000_000) }; try Task.checkCancellation() }
+    private func note(_ t: String) { details.append(t); if details.count > 80 { details.removeFirst() }; event?(t) }
+
+    private func run() async {
+        UIApplication.shared.isIdleTimerDisabled = true
+        do {
+            try await brain.load(); var spot = try await browser.go(0)
+            if spot == nil { status = "I can't see a manga page here. Open a chapter and press play."; note("no page found") }
+            let any = spot != nil; var done: [Box] = []
+            while let s = spot {
+                try await gate()
+                let more = try await screen(s, &done)
+                try await gate()
+                if let more { spot = try await browser.go(nil, from: more) } else { done = []; spot = try await browser.go(1) }
+            }
+            if any { status = "That was the last page."; note("end") }
+        } catch is CancellationError { return } catch { if Task.isCancelled { return }; status = error.localizedDescription; note("error \(error.localizedDescription)") }
+        try? await browser.call("mr.clear(); mr.unhide()")
+        state = .idle; work = nil; UIApplication.shared.isIdleTimerDisabled = false
+    }
+    /// Reads what is on the screen of one picture. Gives back where to go on when the picture is taller than the screen, else nil.
+    private func screen(_ s: Spot, _ done: inout [Box]) async throws -> Double? {
+        try await browser.call("mr.clear(); mr.hide()")
+        let t0 = Date(), shot = try await browser.shot(s), t1 = Date()
+        if shot.pic.blank { note("page \(s.n + 1): one colour only"); if s.of <= 1 { throw Trouble("This site doesn't let the app see the page.") } }
+        let f = try await brain.find(shot.pic, right: right), W = Double(shot.pic.w), H = Double(shot.pic.h), p = shot.part
+        part = p; size = (W, H)
+        let place: (Box) -> Box = { Box(x0: p.x0 + $0.x0 / W * p.w, y0: p.y0 + $0.y0 / H * p.h, x1: p.x0 + $0.x1 / W * p.w, y1: p.y0 + $0.y1 / H * p.h) }
+        // A picture taller than the screen: what is cut off below comes on the next screen, what was read before is not read again
+        let above = p.y0 > 0.004, below = p.y1 < 0.996; var next: Double? = below ? p.y1 : nil; let old = done
+        let mine = f.units.filter { u in
+            let b = u.balloon ?? u.box, q = place(b)
+            if old.contains(where: { $0.shared(q) > 0.5 * min(q.area, $0.area) }) { return false }
+            if above && b.y0 < 8 && b.h < 0.6 * H { return false }
+            if below && b.y1 > H - 8 && b.y0 > 0.35 * H { next = min(next!, q.y0 - 0.02 * p.h); return false }
+            return true
+        }
+        units = mine; count = mine.count; at = 0; jump = nil; done += mine.map { place($0.balloon ?? $0.box) }
+        let pic = shot.pic, reads = mine.map { u in Task { try await self.brain.read(pic, u) } }
+        defer { reads.forEach { $0.cancel() } }
+        let list: (Box) -> [Double] = { let q = place($0); return [q.x0, q.y0, q.x1, q.y1] }
+        let all: Any = boxes ? mine.map { list($0.balloon ?? $0.box) } : NSNull()
+        if boxes, let b = mine.first { try await browser.call("mr.mark(b, [], all)", ["b": list(b.balloon ?? b.box), "all": all]) }
+        if state == .busy { state = .reading; status = "" }
+        var i = 0, spoken = 0, first: Double?, gap: Double?, voiceWait = 0.0, told = 0, readTime = 0.0, times = 0
+        while i < mine.count {
+            try await gate(); at = i
+            let r = try await reads[i].value; if jump == nil && times <= i { readTime += r.seconds; times = i + 1 }
+            guard Text.isSaid(r.said.text, free: mine[i].free, sure: r.said.sure) else { i = jump ?? i + 1; jump = nil; continue }
+            let say = Text.spoken(r.said.text), b = mine[i].balloon ?? mine[i].box
+            try await browser.call("mr.mark(b, w, all)", ["b": list(b), "w": r.said.words.map(list), "all": all])
+            if first == nil { first = Date().timeIntervalSince(t0) }
+            if say.contains(where: { $0.isLetter || $0.isNumber }) {
+                var starts: [Int] = [], n = 0; for w in say.split(separator: " ", omittingEmptySubsequences: false) { starts.append(n); n += w.utf16.count + 1 }
+                if let l = lastEnd, gap == nil { gap = Date().timeIntervalSince(l) }
+                event?("say \(i) \(say)")
+                _ = await voice.say(say) { [weak self] q in
+                    let k = (starts.lastIndex { $0 <= q.location }) ?? 0; self?.event?("word \(i) \(k)")
+                    Task { try? await self?.browser.call("mr.at(n)", ["n": k]) }
+                }
+                try Task.checkCancellation(); voiceWait = max(voiceWait, voice.wait); told += voice.words; spoken += 1
+            } else { try await Task.sleep(nanoseconds: 700_000_000) }                                      // only dots or signs: a short look
+            i = jump ?? i + 1; jump = nil
+        }
+        lastEnd = Date()
+        let two: (Double?) -> String = { $0.map { String(format: "%.2f", $0) } ?? "-" }
+        note("page \(s.n + 1)/\(s.of) \(pic.w)x\(pic.h): snapshot \(two(t1.timeIntervalSince(t0))) s, bubbles \(mine.count) in \(two(f.seconds)) s, \(f.panels) panels, reading \(two(times > 0 ? readTime / Double(times) : nil)) s each, first word after \(two(first)) s, pause between pages \(two(gap)) s, voice start \(two(voiceWait)) s, spoken \(spoken), words lit \(told), memory \(Int(memory())) MB")
+        if spoken == 0 { try await Task.sleep(nanoseconds: 1_300_000_000) }                                // a page without words: time to look at it
+        if let n = next { return max(n, p.y0 + 0.3 * p.h) }
+        return nil
+    }
+    var report: String {
+        var u = utsname(); uname(&u); let model = withUnsafeBytes(of: &u.machine) { String(decoding: $0.prefix { $0 != 0 }, as: UTF8.self) }
+        let v = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?"
+        return "Manga Live \(v), \(model), iOS \(UIDevice.current.systemVersion), heat \(ProcessInfo.processInfo.thermalState.rawValue), voice \(Voice.voice?.name ?? "none")\n" + (details.isEmpty ? "Nothing read yet." : details.joined(separator: "\n"))
+    }
+}
+
+/// Memory the app uses, in MB, the way iOS counts it
+func memory() -> Double {
+    var i = task_vm_info_data_t(), n = mach_msg_type_number_t(MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<natural_t>.size)
+    let r = withUnsafeMutablePointer(to: &i) { $0.withMemoryRebound(to: integer_t.self, capacity: Int(n)) { task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), $0, &n) } }
+    return r == KERN_SUCCESS ? Double(i.phys_footprint) / 1_048_576 : 0
+}

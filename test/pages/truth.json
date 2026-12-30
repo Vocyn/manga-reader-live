@@ -1,0 +1,447 @@
+{
+ "rows": {
+  "right": true,
+  "items": [
+   {
+    "text": "THE TRAIN LEFT WITHOUT US.",
+    "box": [
+     826.0,
+     122.0,
+     1014.0,
+     178.0
+    ],
+    "read": true
+   },
+   {
+    "text": "AGAIN? THAT'S THE THIRD TIME.",
+    "box": [
+     595.0,
+     348.0,
+     765.0,
+     432.0
+    ],
+    "read": true
+   },
+   {
+    "text": "I TOLD YOU TO SET TWO ALARMS!",
+    "box": [
+     314.0,
+     108.0,
+     486.0,
+     192.0
+    ],
+    "read": true
+   },
+   {
+    "text": "I DID. I SLEPT THROUGH BOTH OF THEM.",
+    "box": [
+     87.0,
+     358.0,
+     273.0,
+     442.0
+    ],
+    "read": true
+   },
+   {
+    "text": "THERE IS ANOTHER WAY INTO THE CITY.",
+    "box": [
+     771.5,
+     648.0,
+     948.5,
+     732.0
+    ],
+    "read": true
+   },
+   {
+    "text": "BUT NOBODY HAS USED IT FOR YEARS.",
+    "box": [
+     785.5,
+     808.0,
+     934.5,
+     892.0
+    ],
+    "read": true
+   },
+   {
+    "text": "AND WHY IS THAT?",
+    "box": [
+     235.5,
+     682.0,
+     364.5,
+     758.0
+    ],
+    "read": true
+   },
+   {
+    "text": "RUMBLE",
+    "box": [
+     457.5,
+     915.5,
+     662.5,
+     1004.5
+    ],
+    "read": false
+   },
+   {
+    "text": "BECAUSE OF THE THING IN THE TUNNEL.",
+    "box": [
+     787.5,
+     1148.0,
+     952.5,
+     1232.0
+    ],
+    "read": true
+   },
+   {
+    "text": "WHAT THING?",
+    "box": [
+     439.0,
+     1166.0,
+     601.0,
+     1194.0
+    ],
+    "read": true
+   },
+   {
+    "text": "YOU'LL HEAR IT BEFORE YOU SEE IT.",
+    "box": [
+     139.0,
+     1408.0,
+     321.0,
+     1492.0
+    ],
+    "read": true
+   }
+  ]
+ },
+ "slanted": {
+  "right": true,
+  "items": [
+   {
+    "text": "KEEP YOUR VOICE DOWN.",
+    "box": [
+     794.0,
+     132.0,
+     946.0,
+     188.0
+    ],
+    "read": true
+   },
+   {
+    "text": "IT CAN SMELL FEAR, YOU KNOW.",
+    "box": [
+     579.5,
+     438.0,
+     740.5,
+     522.0
+    ],
+    "read": true
+   },
+   {
+    "text": "THAT ISN'T FUNNY.",
+    "box": [
+     297.5,
+     122.0,
+     422.5,
+     178.0
+    ],
+    "read": true
+   },
+   {
+    "text": "WHO SAID I WAS JOKING?",
+    "box": [
+     112.0,
+     402.0,
+     268.0,
+     458.0
+    ],
+    "read": true
+   },
+   {
+    "text": "LISTEN. THE WATER HAS STOPPED.",
+    "box": [
+     780.5,
+     752.5,
+     939.5,
+     827.5
+    ],
+    "read": true
+   },
+   {
+    "text": "SO HAVE THE RATS.",
+    "box": [
+     166.5,
+     875.0,
+     333.5,
+     925.0
+    ],
+    "read": true
+   },
+   {
+    "text": "RUN!!",
+    "box": [
+     790.5,
+     1170.0,
+     889.5,
+     1230.0
+    ],
+    "read": true
+   },
+   {
+    "text": "NOT THAT WAY! LEFT, GO LEFT!",
+    "box": [
+     220.0,
+     1385.0,
+     380.0,
+     1455.0
+    ],
+    "read": true
+   }
+  ]
+ },
+ "dark": {
+  "right": true,
+  "items": [
+   {
+    "text": "THREE DAYS LATER...",
+    "box": [
+     768.0,
+     162.0,
+     912.0,
+     218.0
+    ],
+    "read": true
+   },
+   {
+    "text": "ARE WE STILL ALIVE?",
+    "box": [
+     179.5,
+     442.0,
+     340.5,
+     498.0
+    ],
+    "read": true
+   },
+   {
+    "text": "I COULD NOT FEEL MY HANDS, BUT I COULD STILL HEAR HER VOICE.",
+    "box": [
+     353.0,
+     770.5,
+     727.0,
+     869.5
+    ],
+    "read": true
+   },
+   {
+    "text": "MORE OR LESS. YOU SNORE, BY THE WAY.",
+    "box": [
+     731.5,
+     1108.0,
+     908.5,
+     1192.0
+    ],
+    "read": true
+   },
+   {
+    "text": "I DO NOT!",
+    "box": [
+     187.5,
+     1398.0,
+     312.5,
+     1442.0
+    ],
+    "read": true
+   }
+  ]
+ },
+ "double": {
+  "right": true,
+  "items": [
+   {
+    "text": "THIS MAP IS WRONG.",
+    "box": [
+     1793.5,
+     147.0,
+     1966.5,
+     213.0
+    ],
+    "read": true
+   },
+   {
+    "text": "NO, YOU ARE HOLDING IT UPSIDE DOWN.",
+    "box": [
+     1229.5,
+     510.5,
+     1430.5,
+     609.5
+    ],
+    "read": true
+   },
+   {
+    "text": "OH. THEN THE SEA IS ON THE OTHER SIDE.",
+    "box": [
+     1770.5,
+     910.5,
+     2029.5,
+     1009.5
+    ],
+    "read": true
+   },
+   {
+    "text": "WHICH MEANS THE SHIP IS TOO.",
+    "box": [
+     1239.5,
+     1347.0,
+     1480.5,
+     1413.0
+    ],
+    "read": true
+   },
+   {
+    "text": "HOW FAR CAN YOU SWIM?",
+    "box": [
+     690.0,
+     137.0,
+     950.0,
+     203.0
+    ],
+    "read": true
+   },
+   {
+    "text": "I WAS HOPING YOU WOULD NOT ASK.",
+    "box": [
+     124.5,
+     490.5,
+     355.5,
+     589.5
+    ],
+    "read": true
+   },
+   {
+    "text": "WE HAVE TWENTY MINUTES.",
+    "box": [
+     675.5,
+     947.0,
+     924.5,
+     1013.0
+    ],
+    "read": true
+   },
+   {
+    "text": "THEN STOP TALKING AND HELP ME WITH THIS ROPE.",
+    "box": [
+     155.5,
+     1334.0,
+     364.5,
+     1466.0
+    ],
+    "read": true
+   }
+  ]
+ },
+ "strip": {
+  "right": false,
+  "items": [
+   {
+    "text": "THE GATE OPENED AT MIDNIGHT.",
+    "box": [
+     146.5,
+     270.0,
+     453.5,
+     350.0
+    ],
+    "read": true
+   },
+   {
+    "text": "STAY BEHIND ME.",
+    "box": [
+     614.0,
+     780.0,
+     906.0,
+     820.0
+    ],
+    "read": true
+   },
+   {
+    "text": "YOU SAID THAT LAST TIME, AND THEN YOU FELL INTO A HOLE.",
+    "box": [
+     409.5,
+     1210.0,
+     670.5,
+     1370.0
+    ],
+    "read": true
+   },
+   {
+    "text": "ONE HOLE. IT WAS ONE HOLE!",
+    "box": [
+     171.0,
+     1740.0,
+     429.0,
+     1820.0
+    ],
+    "read": true
+   },
+   {
+    "text": "WARNING: YOUR HEALTH IS LOW.",
+    "box": [
+     625.5,
+     2230.0,
+     894.5,
+     2310.0
+    ],
+    "read": true
+   },
+   {
+    "text": "THANKS, I NOTICED.",
+    "box": [
+     376.0,
+     2740.0,
+     704.0,
+     2780.0
+    ],
+    "read": true
+   },
+   {
+    "text": "DOES IT ALWAYS TALK TO YOU LIKE THAT?",
+    "box": [
+     150.0,
+     3190.0,
+     450.0,
+     3310.0
+    ],
+    "read": true
+   },
+   {
+    "text": "ONLY WHEN IT IS WORRIED.",
+    "box": [
+     613.5,
+     3700.0,
+     906.5,
+     3780.0
+    ],
+    "read": true
+   },
+   {
+    "text": "LOOK UP. SLOWLY.",
+    "box": [
+     391.0,
+     4210.0,
+     689.0,
+     4250.0
+    ],
+    "read": true
+   },
+   {
+    "text": "OH NO.",
+    "box": [
+     258.5,
+     4700.0,
+     341.5,
+     4740.0
+    ],
+    "read": true
+   }
+  ]
+ }
+}

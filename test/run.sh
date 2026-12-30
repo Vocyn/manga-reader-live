@@ -1,0 +1,25 @@
+#!/bin/bash
+# Tries the app in the iPhone simulator, only with pages drawn for the test. No real site is opened here.
+set -uo pipefail
+APP="$1"; OUT="$2"; ID=com.vocyn.mangalive; mkdir -p "$OUT"; FAIL=0; T="$(cd "$(dirname "$0")" && pwd)"
+DEV=$(xcrun simctl list devices available -j | python3 -c "
+import json,sys
+d=json.load(sys.stdin)['devices']
+c=[x['udid'] for r in sorted(d) if 'iOS' in r for x in d[r] if x['name'].startswith('iPhone') and 'Pro' in x['name'] and 'Max' not in x['name']]
+print(c[-1])")
+xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b >/dev/null; xcrun simctl install "$DEV" "$APP" || exit 1
+DATA=$(xcrun simctl get_app_container "$DEV" $ID data); D="$DATA/Documents"; mkdir -p "$D"; cp -R "$T/pages" "$D/pages"
+until_() { local n=0; while ! eval "$1" && [ $n -lt "$2" ]; do sleep 1; n=$((n+1)); done; echo "waited $n s"; }
+for P in 8000 8001 8002; do (cd "$T" && python3 -m http.server $P --bind 127.0.0.1 >/dev/null 2>&1 &); done
+echo "== the same as on the PC?"
+xcrun simctl launch "$DEV" $ID -check; until_ 'test -s "$D/got.json"' 150; sleep 1; cp "$D/got.json" "$OUT/" && python3 "$T/compare.py" pages "$OUT/got.json" || FAIL=1
+xcrun simctl launch "$DEV" $ID; sleep 5; xcrun simctl io "$DEV" screenshot "$OUT/start.png" 2>/dev/null; xcrun simctl terminate "$DEV" $ID
+for S in a b; do
+  echo "== test site $S"; rm -f "$D/log.txt"
+  xcrun simctl launch "$DEV" $ID -site "http://127.0.0.1:8000/site/$S.html" -speed 0.62 $([ $S = b ] && echo -boxes)
+  for N in 1 2 3 4 5 6; do sleep 6; xcrun simctl io "$DEV" screenshot "$OUT/site-$S-$N.png" 2>/dev/null; done
+  until_ 'grep -qE "^ *[0-9.]+ (end|error)" "$D/log.txt"' 150; xcrun simctl io "$DEV" screenshot "$OUT/site-$S-end.png" 2>/dev/null
+  cp "$D/log.txt" "$OUT/log-$S.txt"; grep -vE " (say|word) " "$OUT/log-$S.txt"; python3 "$T/compare.py" site "$OUT/log-$S.txt" $S || FAIL=1
+  xcrun simctl terminate "$DEV" $ID
+done
+exit $FAIL

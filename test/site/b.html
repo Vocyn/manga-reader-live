@@ -1,0 +1,9 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Test site B</title>
+<!-- Like an official reader: scrolls inside its own box, pictures are blobs, more pages come when the end gets near, a cookie box and a menu float above -->
+<style>html,body{margin:0;height:100%;overflow:hidden;font:16px sans-serif;background:#111}#s{height:100%;overflow-y:auto}#s img{width:100%;display:block}#s div{min-height:300px}header,.cookie{position:fixed;left:0;right:0;z-index:20;color:#fff;background:#000c;padding:16px}header{top:0}.cookie{bottom:0;height:300px;background:#111;border:2px solid gold}</style>
+<header>MENU CHAPTER 7 SETTINGS</header><div id=s></div><div class=cookie><p>THIS WEBSITE USES COOKIES TO ENHANCE YOUR EXPERIENCE</p><button>ACCEPT COOKIES</button></div>
+<script>
+const list=['dark','strip','slanted'];let n=0,busy=false;
+async function more(){if(busy||n>=list.length)return;busy=true;const d=document.createElement('div');s.appendChild(d);const b=await(await fetch('/pages/'+list[n++]+'.png')).blob(),i=new Image;i.src=URL.createObjectURL(b);await i.decode();d.appendChild(i);busy=false}
+more().then(()=>more());s.addEventListener('scroll',()=>{if(s.scrollTop+s.clientHeight*2.2>s.scrollHeight)more()});
+</script>

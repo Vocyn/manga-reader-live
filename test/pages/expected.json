@@ -1,0 +1,551 @@
+{
+ "rows": {
+  "size": [
+   1080,
+   1620
+  ],
+  "panels": 5,
+  "units": [
+   {
+    "box": [
+     816.5,
+     119.5,
+     1022.0,
+     181.4
+    ],
+    "text": "THE TRAIN LEFT WITHOUT US.",
+    "sure": 0.996,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     584.1,
+     344.9,
+     775.4,
+     437.0
+    ],
+    "text": "AGAIN? THAT'S THE THIRD TIME.",
+    "sure": 0.999,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     303.6,
+     104.2,
+     495.5,
+     197.0
+    ],
+    "text": "I TOLD YOU TO SET TWO ALARMS!",
+    "sure": 0.993,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     76.9,
+     353.8,
+     283.2,
+     445.8
+    ],
+    "text": "I DID. I SLEPT THROUGH BOTH OF THEM.",
+    "sure": 0.988,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     760.3,
+     645.3,
+     958.0,
+     735.3
+    ],
+    "text": "THERE IS ANOTHER WAY INTO THE CITY.",
+    "sure": 0.999,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     774.5,
+     805.8,
+     946.1,
+     896.3
+    ],
+    "text": "BUT NOBODY HAS USED IT FOR YEARS.",
+    "sure": 0.999,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     227.7,
+     677.7,
+     375.0,
+     760.2
+    ],
+    "text": "AND WHY IS THAT?",
+    "sure": 0.999,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     444.4,
+     910.7,
+     688.6,
+     998.6
+    ],
+    "text": "RUMBLE",
+    "sure": 1.0,
+    "free": true,
+    "said": false
+   },
+   {
+    "box": [
+     779.7,
+     1144.9,
+     963.1,
+     1234.8
+    ],
+    "text": "BECAUSE OF THE THING IN THE TUNNEL.",
+    "sure": 0.998,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     428.5,
+     1163.0,
+     611.2,
+     1197.1
+    ],
+    "text": "WHAT THING?",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     131.1,
+     1406.0,
+     328.1,
+     1496.1
+    ],
+    "text": "YOU'LL HEAR IT BEFORE YOU SEE IT.",
+    "sure": 0.999,
+    "free": false,
+    "said": true
+   }
+  ]
+ },
+ "slanted": {
+  "size": [
+   1080,
+   1620
+  ],
+  "panels": 4,
+  "units": [
+   {
+    "box": [
+     784.9,
+     128.7,
+     952.7,
+     190.9
+    ],
+    "text": "KEEP YOUR VOICE DOWN.",
+    "sure": 0.997,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     570.2,
+     434.8,
+     750.0,
+     527.5
+    ],
+    "text": "IT CAN SMELL FEAR, YOU KNOW.",
+    "sure": 0.99,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     289.5,
+     119.5,
+     431.5,
+     181.7
+    ],
+    "text": "THAT ISN'T FUNNY.",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     102.5,
+     398.9,
+     278.3,
+     461.0
+    ],
+    "text": "WHO SAID I WAS JOKING?",
+    "sure": 0.985,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     771.0,
+     749.7,
+     948.8,
+     836.5
+    ],
+    "text": "LISTEN. THE WATER HAS STOPPED.",
+    "sure": 0.997,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     157.1,
+     872.9,
+     343.4,
+     934.0
+    ],
+    "text": "SO HAVE THE RATS.",
+    "sure": 0.998,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     781.3,
+     1162.2,
+     904.3,
+     1229.2
+    ],
+    "text": "RUN!!",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     212.0,
+     1379.8,
+     389.4,
+     1459.6
+    ],
+    "text": "NOT THAT WAY! LEFT, GO LEFT!",
+    "sure": 0.985,
+    "free": false,
+    "said": true
+   }
+  ]
+ },
+ "dark": {
+  "size": [
+   1080,
+   1620
+  ],
+  "panels": 2,
+  "units": [
+   {
+    "box": [
+     762.8,
+     159.5,
+     919.5,
+     220.7
+    ],
+    "text": "THREE DAYS LATER...",
+    "sure": 0.995,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     170.8,
+     439.5,
+     348.6,
+     502.7
+    ],
+    "text": "ARE WE STILL ALIVE?",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     339.1,
+     763.2,
+     740.4,
+     878.4
+    ],
+    "text": "I COULD NOT FEEL MY HANDS, BUT I COULD STILL HEAR HER VOICE.",
+    "sure": 0.994,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     721.5,
+     1105.7,
+     917.2,
+     1195.9
+    ],
+    "text": "MORE OR LESS. YOU SNORE, BY THE WAY.",
+    "sure": 0.976,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     181.4,
+     1395.2,
+     322.8,
+     1442.3
+    ],
+    "text": "I DO NOT!",
+    "sure": 0.993,
+    "free": false,
+    "said": true
+   }
+  ]
+ },
+ "double": {
+  "size": [
+   2160,
+   1620
+  ],
+  "panels": 4,
+  "units": [
+   {
+    "box": [
+     1786.2,
+     143.6,
+     1978.9,
+     216.2
+    ],
+    "text": "THIS MAP IS WRONG.",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     1221.5,
+     505.7,
+     1438.9,
+     611.4
+    ],
+    "text": "NO, YOU ARE HOLDING IT UPSIDE DOWN.",
+    "sure": 0.994,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     1761.2,
+     906.6,
+     2039.3,
+     1011.8
+    ],
+    "text": "OH. THEN THE SEA IS ON THE OTHER SIDE.",
+    "sure": 0.982,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     1229.5,
+     1342.7,
+     1490.0,
+     1414.9
+    ],
+    "text": "WHICH MEANS THE SHIP IS TOO.",
+    "sure": 0.997,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     680.8,
+     134.0,
+     961.3,
+     206.1
+    ],
+    "text": "HOW FAR CAN YOU SWIM?",
+    "sure": 0.999,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     112.9,
+     484.7,
+     366.9,
+     592.7
+    ],
+    "text": "I WAS HOPING YOU WOULD NOT ASK.",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     665.0,
+     943.7,
+     935.1,
+     1015.9
+    ],
+    "text": "WE HAVE TWENTY MINUTES.",
+    "sure": 0.998,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     144.7,
+     1329.2,
+     376.1,
+     1469.3
+    ],
+    "text": "THEN STOP TALKING AND HELP ME WITH THIS ROPE.",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   }
+  ]
+ },
+ "strip": {
+  "size": [
+   1080,
+   5200
+  ],
+  "panels": 10,
+  "units": [
+   {
+    "box": [
+     142.1,
+     267.5,
+     459.7,
+     352.0
+    ],
+    "text": "THE GATE OPENED AT MIDNIGHT.",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     601.8,
+     779.1,
+     914.1,
+     820.9
+    ],
+    "text": "STAY BEHIND ME.",
+    "sure": 1.0,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     401.7,
+     1205.9,
+     680.0,
+     1373.0
+    ],
+    "text": "YOU SAID THAT LAST TIME, AND THEN YOU FELL INTO A HOLE.",
+    "sure": 0.979,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     163.3,
+     1733.7,
+     440.2,
+     1820.1
+    ],
+    "text": "ONE HOLE, IT WAS ONE HOLE!",
+    "sure": 0.989,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     618.1,
+     2226.1,
+     902.3,
+     2312.4
+    ],
+    "text": "WARNING: YOUR HEALTH IS LOW.",
+    "sure": 0.989,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     363.5,
+     2736.0,
+     715.5,
+     2783.1
+    ],
+    "text": "L THANKS, I NOTICED.",
+    "sure": 0.926,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     142.1,
+     3188.4,
+     461.4,
+     3311.9
+    ],
+    "text": "DOES IT ALWAYS TALK TO YOU LIKE THAT?",
+    "sure": 0.998,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     603.4,
+     3698.5,
+     917.7,
+     3782.1
+    ],
+    "text": "ONLY WHEN IT IS WORRIED.",
+    "sure": 0.997,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     377.3,
+     4204.3,
+     699.9,
+     4254.9
+    ],
+    "text": "LOOK UP. SLOWLY.",
+    "sure": 0.984,
+    "free": false,
+    "said": true
+   },
+   {
+    "box": [
+     249.5,
+     4688.7,
+     352.0,
+     4743.6
+    ],
+    "text": "OH NO.",
+    "sure": 0.994,
+    "free": false,
+    "said": true
+   }
+  ]
+ }
+}

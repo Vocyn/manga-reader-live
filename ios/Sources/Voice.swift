@@ -1,0 +1,52 @@
+import AVFoundation
+
+/// The narrator: one of the voices that are on the iPhone. Tells which word is being spoken.
+@MainActor
+final class Voice: NSObject, AVSpeechSynthesizerDelegate {
+    private let s = AVSpeechSynthesizer()
+    private var now: AVSpeechUtterance?, done: CheckedContinuation<Bool, Never>?, word: ((NSRange) -> Void)?, asked = Date(), guardTask: Task<Void, Never>?
+    private(set) var wait = 0.0, words = 0                   // seconds until the voice started, words it told us about: for the details screen
+    static let speed = "speed", chosen = "voice"
+
+    override init() { super.init(); s.delegate = self }
+
+    /// English voices, best first, without the joke voices
+    static var list: [AVSpeechSynthesisVoice] {
+        AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") && !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.identifier.contains("eloquence") }
+            .sorted { ($0.quality.rawValue, $0.language == "en-US" ? 1 : 0, $1.name) > ($1.quality.rawValue, $1.language == "en-US" ? 1 : 0, $0.name) }
+    }
+    static var voice: AVSpeechSynthesisVoice? {
+        if let id = UserDefaults.standard.string(forKey: chosen), let v = AVSpeechSynthesisVoice(identifier: id) { return v }
+        return list.first ?? AVSpeechSynthesisVoice(language: "en-US")
+    }
+    func ready() {
+        let a = AVAudioSession.sharedInstance()
+        try? a.setCategory(.playback, mode: .spokenAudio); try? a.setActive(true)
+    }
+    /// True when it was spoken to the end, false when it was stopped
+    func say(_ t: String, word: @escaping (NSRange) -> Void) async -> Bool {
+        stop()
+        let u = AVSpeechUtterance(string: t), k = UserDefaults.standard.double(forKey: Voice.speed), r = k > 0 ? k : 0.5
+        u.voice = Voice.voice; u.rate = Float(r); u.postUtteranceDelay = 0.05
+        now = u; self.word = word; asked = Date(); wait = 0; words = 0
+        // Apple's voice sometimes never answers. Then the app goes on instead of standing still.
+        let most = 8 + Double(t.count) * 0.25
+        guardTask = Task { [weak self] in
+            var left = most
+            while left > 0 { try? await Task.sleep(nanoseconds: 500_000_000); if Task.isCancelled { return }; if self?.s.isPaused != true { left -= 0.5 } }
+            if self?.now === u { self?.s.stopSpeaking(at: .immediate); self?.finish(u, true) }
+        }
+        return await withCheckedContinuation { done = $0; s.speak(u) }
+    }
+    func pause() { s.pauseSpeaking(at: .immediate) }
+    func resume() { s.continueSpeaking() }
+    func stop() { if let u = now { s.stopSpeaking(at: .immediate); finish(u, false) } }
+    private func finish(_ u: AVSpeechUtterance, _ whole: Bool) {
+        guard now === u else { return }
+        now = nil; word = nil; guardTask?.cancel(); let d = done; done = nil; d?.resume(returning: whole)
+    }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didStart u: AVSpeechUtterance) { Task { @MainActor in if self.now === u { self.wait = Date().timeIntervalSince(self.asked) } } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString r: NSRange, utterance u: AVSpeechUtterance) { Task { @MainActor in if self.now === u { self.words += 1; self.word?(r) } } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in self.finish(u, true) } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in self.finish(u, false) } }
+}

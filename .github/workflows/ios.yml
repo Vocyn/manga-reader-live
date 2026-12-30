@@ -1,0 +1,34 @@
+name: iPhone app
+on: { workflow_dispatch: {} }
+permissions: { contents: read }
+concurrency: { group: ios, cancel-in-progress: true }
+jobs:
+  phone:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install --quiet xcodegen & bash ios/get_runtime.sh & wait
+      - run: cd ios && xcodegen generate
+      - name: Build for iPhone (unsigned)
+        run: |
+          xcodebuild -project ios/MangaLive.xcodeproj -scheme MangaLive -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > phone.txt 2>&1 || { grep -E "error|Undefined|ld:" phone.txt | sort -u | head -60; exit 1; }
+          grep -E "Sources/.*warning:" phone.txt | sort -u || true
+          A=build/Build/Products/Release-iphoneos/MangaLive.app; test -x $A/MangaLive; for F in finder.onnx lines.onnx letters.onnx signs.json words.txt common.txt page.js; do test -s $A/$F; done
+          mkdir -p out/Payload && cp -R $A out/Payload/ && cd out && zip -qry MangaLive.ipa Payload && rm -r Payload && ls -la
+      - uses: actions/upload-artifact@v4
+        with: { name: MangaLive-ipa, path: out/MangaLive.ipa, retention-days: 14 }
+  simulator:
+    runs-on: macos-26
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: brew install --quiet xcodegen & bash ios/get_runtime.sh & wait
+      - run: cd ios && xcodegen generate
+      - name: Build for the simulator
+        run: xcodebuild -project ios/MangaLive.xcodeproj -scheme MangaLive -configuration Release -sdk iphonesimulator -arch arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.txt 2>&1 || { grep -E "error|Undefined|ld:" sim.txt | sort -u | head -60; exit 1; }
+      - name: Try it
+        run: bash test/run.sh build/Build/Products/Release-iphonesimulator/MangaLive.app shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: test-run, path: shots, retention-days: 7, if-no-files-found: ignore }

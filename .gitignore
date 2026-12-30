@@ -1,0 +1,9 @@
+ios/Frameworks/
+ios/*.xcodeproj/
+ios/Info.plist
+build/
+out/
+shots/
+__pycache__/
+*.ipa
+.DS_Store
