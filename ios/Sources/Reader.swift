@@ -70,7 +70,7 @@ final class Reader: ObservableObject {
     private func run() async {
         UIApplication.shared.isIdleTimerDisabled = true
         do {
-            try await brain.load(); var spot = try await browser.go(0)
+            try await brain.load(); var spot = try await begin()
             if spot == nil { status = "I can't see a manga page here. Open a chapter and press play."; note("no page found") }
             let any = spot != nil; var done: [Box] = [], from: Double?
             while let s = spot {
@@ -85,6 +85,15 @@ final class Reader: ObservableObject {
         } catch is CancellationError { return } catch { if Task.isCancelled { return }; status = error.localizedDescription; note("error \(error.localizedDescription)") }
         try? await browser.call("mr.clear(); mr.unhide()")
         state = .idle; work = nil; UIApplication.shared.isIdleTimerDisabled = false
+    }
+    /// The first picture. Waits for a page that is still loading
+    private func begin() async throws -> Spot? {
+        let end = Date().addingTimeInterval(20); var quiet = 0
+        while Date() < end && quiet < 6 {
+            if (try? await browser.call("return typeof window.mr !== 'undefined'")) as? Bool == true, let s = try? await browser.go(0) { return s }
+            try await Task.sleep(nanoseconds: 250_000_000); quiet = browser.loading ? 0 : quiet + 1
+        }
+        return nil
     }
     /// Reads what is on the screen of one picture. Gives back where to go on when the picture is taller than the screen, else nil.
     private func screen(_ first_: Spot, _ from: Double?, _ done: inout [Box]) async throws -> Double? {

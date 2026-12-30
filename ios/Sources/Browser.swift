@@ -94,7 +94,11 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         if a.navigationType == .linkActivated, let u = a.request.url, let h = u.host, let from = w.url?.host, Browser.site(h) == Browser.site(from) { w.load(a.request) }
         return nil
     }
-    nonisolated static func site(_ host: String) -> String { host.split(separator: ".").suffix(2).joined(separator: ".") }
+    /// news.example.com -> example.com, but reader.example.co.jp -> example.co.jp
+    nonisolated static func site(_ host: String) -> String {
+        let p = host.split(separator: "."), two = p.count > 2 && p.last!.count == 2 && ["co", "com", "ne", "or", "org", "net", "ac", "go"].contains(String(p[p.count - 2]))
+        return p.allSatisfy({ Int($0) != nil }) ? host : p.suffix(two ? 3 : 2).joined(separator: ".")
+    }
 }
 
 struct Trouble: LocalizedError { let text: String; init(_ t: String) { text = t }; var errorDescription: String? { text } }

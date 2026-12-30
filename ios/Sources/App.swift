@@ -22,7 +22,7 @@ struct Main: View {
     @AppStorage(Voice.speed) private var speed = 0.5
     @State private var home = !ProcessInfo.processInfo.arguments.contains("-site")
     @State private var text = ""
-    @State private var settings = false
+    @State private var settings = ProcessInfo.processInfo.arguments.contains("-settings")
     @FocusState private var typing: Bool
     @Environment(\.scenePhase) private var phase
 
