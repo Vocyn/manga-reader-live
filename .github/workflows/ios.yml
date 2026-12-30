@@ -38,7 +38,8 @@ jobs:
           wait $B
       - run: cd ios && xcodegen generate
       - name: Build for the simulator
-        run: xcodebuild -project ios/MangaLive.xcodeproj -scheme MangaLive -configuration Release -sdk iphonesimulator -arch arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.txt 2>&1 || { grep -E "error: |fatal error|Undefined symbols|^ld: |referenced from" sim.txt | cut -c1-400 | sort -u | head -60; exit 1; }
+        run: |
+          xcodebuild -project ios/MangaLive.xcodeproj -scheme MangaLive -configuration Release -sdk iphonesimulator -arch arm64 -derivedDataPath build CODE_SIGNING_ALLOWED=NO build > sim.txt 2>&1 || { grep -E "error: |fatal error|Undefined symbols|^ld: |referenced from" sim.txt | cut -c1-400 | sort -u | head -60; exit 1; }
       - name: Try it
         run: bash test/run.sh build/Build/Products/Release-iphonesimulator/MangaLive.app shots
       - uses: actions/upload-artifact@v4
