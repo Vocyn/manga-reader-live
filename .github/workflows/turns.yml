@@ -19,7 +19,7 @@ jobs:
         with: { name: sim-app, path: new, run-id: "${{ inputs.new }}", github-token: "${{ github.token }}" }
       - run: |
           for V in old new; do (cd $V && unzip -q sim.zip); done; N=0
-          for V in ${{ matrix.order }}; do N=$((N+1)); echo "#### turn $N $V, load $(sysctl -n vm.loadavg)"; bash test/run.sh $V/MangaLive.app shots/$N-$V hands 2>&1 | grep -E "^fine|^WRONG|bytes|all fine" || true; done
+          for V in ${{ matrix.order }}; do N=$((N+1)); echo "#### turn $N $V, load $(sysctl -n vm.loadavg)"; bash test/run.sh $V/MangaLive.app shots/$N-$V hands > turn.txt 2>&1 || true; grep -E "^WRONG|bytes|all fine" turn.txt || true; done    # into a file: the web servers it starts would keep a pipe open for ever
       - uses: actions/upload-artifact@v4
         if: always()
         with: { name: "turns-${{ strategy.job-index }}", path: "shots/*/log-hands.txt", retention-days: 7 }
