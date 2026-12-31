@@ -63,6 +63,7 @@ final class Reader: ObservableObject {
     }
     func start() { let old = work; old?.cancel(); voice.stop(); state = .busy; status = "Looking at the page…"; lastEnd = nil; voice.ready(); work = Task { await old?.value; if !Task.isCancelled { await run() } } }
     func stop() {
+        if loaded { status = "" }                                                      // what was said about the page before
         guard work != nil else { return }
         work?.cancel(); work = nil; voice.stop(); state = .idle; status = ""; line = ""; word = -1; page = 0; pages = 0; UIApplication.shared.isIdleTimerDisabled = false
         Task { try? await browser.call("mr.clear(); mr.unhide()") }

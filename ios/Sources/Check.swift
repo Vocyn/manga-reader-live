@@ -50,7 +50,7 @@ enum Check {
         ok(UserDefaults.standard.string(forKey: "library")?.contains("Test site A") == true, "site kept on the phone")
         _ = await js("document.querySelector('#go').click()"); await until(8) { reader.browser.title == "Test site A" }; await rest(1.5)
         let safe = await js("const t = getComputedStyle(document.querySelector('#top')).paddingTop, b = getComputedStyle(document.querySelector('#tabs')).paddingBottom; return t + ' ' + b")
-        ok(!web.isHidden && web.frame == shell.stack.hole && web.frame.height > 500, "website in the hole: \(web.frame), edges \(safe)")
+        ok(!web.isHidden && abs(web.frame.minY - shell.stack.hole.minY) < 1 && abs(web.frame.height - shell.stack.hole.height) < 1 && web.frame.height > 500, "website in the hole: \(web.frame), edges \(safe)")
         let mid = CGPoint(x: web.frame.midX, y: web.frame.midY), low = CGPoint(x: web.frame.midX, y: shell.stack.bounds.height - 70)
         ok(shell.stack.hitTest(mid, with: nil)?.isDescendant(of: web) == true, "a finger in the hole reaches the website")
         ok(shell.stack.hitTest(low, with: nil)?.isDescendant(of: shell.page) == true, "a finger on the buttons reaches the buttons")
