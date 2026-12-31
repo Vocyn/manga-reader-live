@@ -30,7 +30,7 @@ enum Check {
         // The buttons, a tap on a bubble and scrolling by hand
         // until: waited for up to 12 s more, because GitHub's Macs are now and then very slow
         func act(_ t: String, _ s: Double, until: () -> Bool = { true }, _ f: () async -> Void) async { reader.event?("hand \(t) @\(reader.place)"); await f(); await rest(s); for _ in 0..<120 where !until() { await rest(0.1) }; reader.event?("after \(t) \(reader.state)") }
-        for _ in 0..<200 where reader.state != .reading { await rest(0.1) }
+        for _ in 0..<900 where reader.state != .reading { if reader.state == .idle { reader.start() }; await rest(0.1) }          // a slow Mac may need more than one try to load the page
         await rest(1.2); await act("pause", 2.5) { reader.playOrPause() }; await act("resume", 1.5, until: { heard }) { reader.playOrPause() }
         await act("skip", 1, until: { heard }) { reader.skip(1) }; await act("back", 1, until: { heard }) { reader.skip(-1) }; await act("tap 8", 0.4) { await reader.tapOn(8) }; await act("tap 8 again", 0.4) { await reader.tapOn(8) }; await act("back over a sound", 1, until: { heard }) { reader.skip(-1) }
         for _ in 0..<3 { await act("three quick presses", 1.6, until: { heard }) { reader.skip(-1); await rest(0.08); reader.skip(1); await rest(0.08); reader.skip(-1) } }

@@ -117,10 +117,14 @@ final class Reader: ObservableObject {
     }
     /// Reads what is on the screen of one picture. Gives back where to go on when the picture is taller than the screen, else nil.
     private func screen(_ first_: Spot, _ from: Double?, _ done: inout [Box]) async throws -> Double? {
-        var s = first_, got: Shot?, t0 = Date(), t1 = Date(), tries = 0
+        var s = first_, got: Shot?, t0 = Date(), t1 = Date(), tries = 0, empty = 0
         while got == nil {                                    // again if the page moved while the picture was taken
             try await browser.call("mr.clear(); mr.hide()"); t0 = Date()
-            do { let p = try await browser.shot(s); t1 = Date(); if let n = try await browser.now(), abs(n.y - s.y) < 2, abs(n.h - s.h) < 2, abs(n.x - s.x) < 2 { got = p } } catch let e as Trouble { if tries >= 4 { throw e } }
+            do {
+                let p = try await browser.shot(s); t1 = Date()
+                if p.pic.blank, empty < 4 { empty += 1; event?("nothing drawn yet \(empty)"); try await Task.sleep(nanoseconds: 250_000_000); continue }     // after a long jump the page may not be drawn yet
+                if let n = try await browser.now(), abs(n.y - s.y) < 2, abs(n.h - s.h) < 2, abs(n.x - s.x) < 2 { got = p }
+            } catch let e as Trouble { if tries >= 4 { throw e } }
             if got == nil {
                 tries += 1; event?("again \(tries)"); if tries > 8 { throw Trouble("The page doesn't stand still.") }
                 try await Task.sleep(nanoseconds: 150_000_000); guard let n = try await browser.go(nil, from: from) else { throw Trouble("The page picture went away.") }; s = n
