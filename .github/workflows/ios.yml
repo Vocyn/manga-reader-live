@@ -47,7 +47,7 @@ jobs:
   try:
     needs: simulator
     runs-on: macos-26
-    timeout-minutes: 12
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix: { part: [pages, ui, a, b, hands] }

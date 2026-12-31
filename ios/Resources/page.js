@@ -4,7 +4,9 @@ window.mr = (() => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
   let cur = null, curSrc = '', layer = null, frame = null, word = null, dots = [], loop = 0, paint = {}, show = null, hidden = [];
   const rect = e => e.getBoundingClientRect();
-  const address = e => e.tagName === 'CANVAS' ? 'canvas' : (e.currentSrc || e.src || e.dataset.src || e.dataset.lazySrc || '');
+  // Until it is loaded a picture often has a tiny stand-in, with the real address beside it
+  const later = e => { const u = (e.dataset.src || e.dataset.lazySrc || e.dataset.original || '').trim(); if (!u) return ''; try { return new URL(u, location.href).href } catch { return '' } };
+  const address = e => { if (e.tagName === 'CANVAS') return 'canvas'; const u = e.currentSrc || e.src || ''; return (!u || u.startsWith('data:') && !loaded(e)) && later(e) || u };
   const family = e => { const u = address(e); if (u === 'canvas' || !u) return u || '-'; if (/^(blob|data):/.test(u)) return u.slice(0, 4); try { return new URL(u, location.href).host } catch { return '-' } };
   const loaded = e => e.tagName === 'CANVAS' ? e.width > 100 : e.complete && e.naturalWidth > 100;
   // The manga pictures are the biggest family of wide pictures that come from one address. Ads are few.
@@ -18,6 +20,10 @@ window.mr = (() => {
     const tall = l => l.reduce((a, e) => a + rect(e).height, 0);
     return (Object.values(by).sort((a, b) => b.length - a.length || tall(b) - tall(a))[0] || []).sort((a, b) => a.compareDocumentPosition(b) & 4 ? -1 : 1);
   }
+  // A picture between these two (or, without the first, on the screen before the second) that is still loading
+  const waiting = e => !loaded(e) && e.getClientRects().length > 0 && (!e.complete || /^(data:|$)/.test(e.currentSrc || e.src || ''));
+  const after = (a, b) => !!(a.compareDocumentPosition(b) & 4);
+  const gap = (a, b) => [...document.images].some(e => e !== a && e !== b && after(e, b) && (a ? after(a, e) : rect(e).bottom > -5 && rect(e).top < innerHeight) && waiting(e) && family(e) === family(b));
   const seen = e => { const r = rect(e); return Math.max(0, Math.min(innerHeight, r.bottom) - Math.max(0, r.top)) * Math.max(0, Math.min(innerWidth, r.right) - Math.max(0, r.left)) };
   function scroller(e) {                                                              // the box this picture scrolls in, or the page itself
     for (let p = e.parentElement; p && p !== document.body && p !== document.documentElement; p = p.parentElement)
@@ -64,7 +70,9 @@ window.mr = (() => {
         // Scrolled far ahead, to a picture the site hasn't loaded yet: wait for it, don't go back to the first page. Else the nearest one.
         for (let k = 0; k < 10 && l.length && !l.some(e => seen(e) > 0) && scroller(l[0]).scrollTop > innerHeight * .5; k++) { await wait(250); l = pages() }
         const off = e => { const r = rect(e); return Math.max(r.top - innerHeight, -r.bottom, 0) };
-        cur = l.slice().sort((a, b) => seen(b) - seen(a) || off(a) - off(b))[0] || null;
+        // The first one that is mostly there, else the one with most on the screen. A small one still loading counts: it is the page before the big one below.
+        const most = e => { const r = rect(e); return seen(e) >= .6 * Math.min(r.width * r.height, innerWidth * innerHeight) }, pick = l => l.find(most) || l.slice().sort((a, b) => seen(b) - seen(a) || off(a) - off(b))[0] || null;
+        cur = pick(l); for (let k = 0; k < 24 && cur && gap(null, cur); k++) { await wait(250); cur = pick(pages()) }
       }
       else {
         let i = l.indexOf(cur);
@@ -74,7 +82,8 @@ window.mr = (() => {
           const s = scroller(l[l.length - 1] || document.body), b = s.scrollTop; s.scrollBy({ top: innerHeight * .5, behavior: 'instant' }); await wait(250); l = pages();
           i = l.findIndex(e => address(e) === curSrc); if (i < 0) i = l.findIndex(e => rect(e).top > innerHeight * .4) - 1; if (s.scrollTop === b && k > 2) break;
         }
-        cur = l[i + step] || null;
+        const was = l[i]; cur = l[i + step] || null;
+        for (let k = 0; k < 24 && step === 1 && was && cur && gap(was, cur); k++) { await wait(250); l = pages(); i = l.indexOf(was); if (i < 0) break; cur = l[i + 1] || cur }      // the next page is still loading, the one after it is there
       }
     }
     if (!cur) return null;
