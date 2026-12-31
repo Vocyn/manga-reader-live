@@ -14,8 +14,8 @@ enum Check {
         guard let to = Shell.argument(buttons ? "-ui" : "-site") else { return }
         let log = docs.appendingPathComponent("log.txt"), t0 = Date(); FileManager.default.createFile(atPath: log.path, contents: nil)
         let h = try? FileHandle(forWritingTo: log)
-        var heard = false, moved = false                                              // a word since the last bubble began; the user scrolled away
-        reader.event = { if $0.hasPrefix("say ") { heard = false } else if $0.hasPrefix("word ") { heard = true } else if $0.hasPrefix("moved") { moved = true; heard = false }; h?.write(Data(String(format: "%7.2f %@\n", Date().timeIntervalSince(t0), $0).utf8)) }
+        var heard = false, moved = false, last = ""                                              // a word since the last bubble began; the user scrolled away
+        reader.event = { if $0.hasPrefix("say ") { heard = false; last = $0 } else if $0.hasPrefix("word ") { heard = true } else if $0.hasPrefix("moved") { moved = true; heard = false }; h?.write(Data(String(format: "%7.2f %@\n", Date().timeIntervalSince(t0), $0).utf8)) }
         UserDefaults.standard.set(a.contains("-boxes"), forKey: "boxes")
         while !reader.loaded { try? await Task.sleep(nanoseconds: 100_000_000) }
         while Voice.list.isEmpty { try? await Task.sleep(nanoseconds: 100_000_000) }
@@ -29,10 +29,10 @@ enum Check {
         guard a.contains("-hands") else { return }
         // The buttons, a tap on a bubble and scrolling by hand
         // until: waited for up to 12 s more, because GitHub's Macs are now and then very slow
-        func act(_ t: String, _ s: Double, until: () -> Bool = { true }, _ f: () async -> Void) async { reader.event?("hand \(t) @\(reader.place)"); await f(); await rest(s); for _ in 0..<120 where !until() { await rest(0.1) }; reader.event?("after \(t) \(reader.state)") }
+        func act(_ t: String, _ s: Double, until: () -> Bool = { true }, _ f: () async -> Void) async { reader.event?("hand \(t) @\(reader.place)"); heard = false; last = ""; await f(); await rest(s); for _ in 0..<120 where !until() { await rest(0.1) }; reader.event?("after \(t) \(reader.state)") }
         for _ in 0..<900 where reader.state != .reading { if reader.state == .idle { reader.start() }; await rest(0.1) }          // a slow Mac may need more than one try to load the page
         await rest(1.2); await act("pause", 2.5) { reader.playOrPause() }; await act("resume", 1.5, until: { heard }) { reader.playOrPause() }
-        await act("skip", 1, until: { heard }) { reader.skip(1) }; await act("back", 1, until: { heard }) { reader.skip(-1) }; await act("tap 8", 0.4) { await reader.tapOn(8) }; await act("tap 8 again", 0.4) { await reader.tapOn(8) }; await act("back over a sound", 1, until: { heard }) { reader.skip(-1) }
+        await act("skip", 1, until: { heard }) { reader.skip(1) }; await act("back", 1, until: { heard }) { reader.skip(-1) }; await act("tap 8", 0.4, until: { last.hasPrefix("say 8") }) { await reader.tapOn(8) }; await act("tap 8 again", 0.4) { await reader.tapOn(8) }; await act("back over a sound", 1, until: { heard }) { reader.skip(-1) }
         for _ in 0..<3 { await act("three quick presses", 1.6, until: { heard }) { reader.skip(-1); await rest(0.08); reader.skip(1); await rest(0.08); reader.skip(-1) } }
         await act("pause", 1) { reader.playOrPause() }; await act("tap 2 in the pause", 1.2, until: { heard }) { await reader.tapOn(2) }
         for _ in 0..<4 { await act("pause again", 0.6) { reader.playOrPause() }; await act("skip in the pause", 1, until: { heard }) { reader.skip(1) } }

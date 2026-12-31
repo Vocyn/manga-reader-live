@@ -60,7 +60,12 @@ window.mr = (() => {
     let l = pages();
     for (let k = 0; k < 12 && step === 0 && !l.some(loaded); k++) { await wait(250); l = pages() }     // the page is still loading
     if (step !== null) {
-      if (step === 0) cur = l.slice().sort((a, b) => seen(b) - seen(a))[0] || null;
+      if (step === 0) {
+        // Scrolled far ahead, to a picture the site hasn't loaded yet: wait for it, don't go back to the first page. Else the nearest one.
+        for (let k = 0; k < 10 && l.length && !l.some(e => seen(e) > 0) && scroller(l[0]).scrollTop > innerHeight * .5; k++) { await wait(250); l = pages() }
+        const off = e => { const r = rect(e); return Math.max(r.top - innerHeight, -r.bottom, 0) };
+        cur = l.slice().sort((a, b) => seen(b) - seen(a) || off(a) - off(b))[0] || null;
+      }
       else {
         let i = l.indexOf(cur);
         if (i < 0 || address(cur) !== curSrc) i = l.findIndex(e => address(e) === curSrc);

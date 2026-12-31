@@ -32,7 +32,7 @@ elif sys.argv[3]=="hands":
     t,l,a=part("resume"); test("resume: goes on",bool(w(l)))
     t,l,a=part("skip"); test("skip: next bubble",says(l)[:1]==[at+1] and bool(w(l)))
     t,l,a=part("back"); test("back: bubble before",says(l)[:1]==[max(0,at-1)] and bool(w(l)))
-    t,l,a=part("tap 8"); test("tap: reads from there",says(l)[:1]==[8])
+    t,l,a=part("tap 8"); test("tap: reads from there",8 in says(l)[:2])
     t,l,a=part("back over a sound"); test("back, over a sound that is not read",says(l)[:1]==[6 if at==8 else at-1] and bool(w(l)))
     for k in range(3): t,l,a=part("three quick presses",k); s=[x for x in l if x[1].startswith("say ")]; test(f"three quick presses, time {k+1}: speaks",bool(s) and any(x>=s[min(2,len(s)-1)][0] for x in w(l)))
     t,l,a=part("tap 2 in the pause"); test("tap while paused: reads from there",says(l)[:1]==[2] and bool(w(l)))

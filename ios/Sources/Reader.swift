@@ -104,6 +104,7 @@ final class Reader: ObservableObject {
             if any { status = "That was the last page."; note("end") }
         } catch is CancellationError { return } catch { if Task.isCancelled { return }; status = error.localizedDescription; note("error \(error.localizedDescription)") }
         try? await browser.call("mr.clear(); mr.unhide()")
+        if Task.isCancelled { return }                                                // play was pressed again at this very moment: the new one is in charge
         state = .idle; work = nil; UIApplication.shared.isIdleTimerDisabled = false
     }
     /// The first picture. Waits for a page that is still loading
