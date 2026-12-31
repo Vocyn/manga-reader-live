@@ -17,6 +17,7 @@ enum Check {
         reader.event = { h?.write(Data(String(format: "%7.2f %@\n", Date().timeIntervalSince(t0), $0).utf8)) }
         UserDefaults.standard.set(a.contains("-boxes"), forKey: "boxes")
         while !reader.loaded { try? await Task.sleep(nanoseconds: 100_000_000) }
+        while Voice.list.isEmpty { try? await Task.sleep(nanoseconds: 100_000_000) }
         reader.event?("models ready, memory \(Int(memory())) MB, voices \(Voice.list.count), voice \(Voice.voice?.identifier ?? "none")")
         while !shell.ready { await rest(0.05) }; reader.event?("screens there")
         if buttons { await screens(shell, to); return }

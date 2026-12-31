@@ -49,6 +49,7 @@ final class Reader: ObservableObject {
                 if began || off { Task { @MainActor in self?.pause() } }
             }
         }
+        Task { await Voice.look() }
         Task { do { try await brain.load(); loaded = true; event?("loaded") } catch { status = "The reading models didn't load: \(error.localizedDescription)"; event?("error \(error)") } }
     }
     func direction() { if let h = host { right = UserDefaults.standard.object(forKey: "right." + h) as? Bool ?? true } }
@@ -89,7 +90,7 @@ final class Reader: ObservableObject {
     private func run() async {
         UIApplication.shared.isIdleTimerDisabled = true
         do {
-            try await brain.load(); var spot = try await begin()
+            try await brain.load(); if Voice.list.isEmpty { await Voice.look(); try Task.checkCancellation() }; var spot = try await begin()
             if spot == nil { status = "I can't see a manga page here. Open a chapter and press play."; let c = (try? await browser.call("return document.images.length + ' pictures, ' + document.querySelectorAll('canvas').length + ' canvases, ' + document.querySelectorAll('iframe').length + ' frames, script ' + typeof window.mr")) as? String; note("no page found: \(c ?? "no answer")") }
             let any = spot != nil; var done: [Box] = [], from: Double?
             while let s = spot {

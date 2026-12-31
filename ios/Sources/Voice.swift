@@ -10,18 +10,29 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
 
     override init() { super.init(); s.delegate = self }
 
-    /// English voices, best first, without the joke voices
-    static var list: [AVSpeechSynthesisVoice] {
+    /// English voices, best first, without the joke voices. Empty until look() was there: iOS can take seconds to tell them, so it is asked beside the screen, never in its way.
+    private(set) static var list: [AVSpeechSynthesisVoice] = []
+    private static var plain: AVSpeechSynthesisVoice?                        // the one iOS itself takes for English
+    private static var looking: Task<Void, Never>?
+    static func look() async {
+        if let l = looking { await l.value; return }
+        let l = Task { @MainActor in
+            let found = await Task.detached(priority: .userInitiated) { (Voice.all(), AVSpeechSynthesisVoice(language: "en-US")) }.value
+            list = found.0; plain = found.1
+        }
+        looking = l; await l.value; looking = nil
+    }
+    nonisolated fileprivate static func all() -> [AVSpeechSynthesisVoice] {
         AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix("en") && !$0.voiceTraits.contains(.isNoveltyVoice) && !$0.identifier.contains("eloquence") && !$0.identifier.contains("speech.synthesis.voice") }           // the last two: robot voices from the nineties
             .sorted { ($0.quality.rawValue, $0.language == "en-US" ? 1 : 0, $1.name) > ($1.quality.rawValue, $1.language == "en-US" ? 1 : 0, $0.name) }
     }
     static var voice: AVSpeechSynthesisVoice? {
-        if let id = UserDefaults.standard.string(forKey: chosen), let v = AVSpeechSynthesisVoice(identifier: id) { return v }
+        if let id = UserDefaults.standard.string(forKey: chosen), let v = list.first(where: { $0.identifier == id }) { return v }
         return best
     }
     static var best: AVSpeechSynthesisVoice? {
         if let v = list.first, v.quality != .default { return v }
-        return AVSpeechSynthesisVoice(language: "en-US")
+        return plain
     }
     func ready() {
         let a = AVAudioSession.sharedInstance()

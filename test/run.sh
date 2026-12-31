@@ -14,12 +14,12 @@ DATA=$(xcrun simctl get_app_container "$DEV" $ID data); D="$DATA/Documents"; mkd
 until_() { local n=0; while ! eval "$1" && [ $n -lt "$2" ]; do sleep 1; n=$((n+1)); done; echo "waited $n s"; }
 for P in 8000 8001 8002; do (cd "$T" && python3 -m http.server $P --bind 127.0.0.1 >/dev/null 2>&1 &); done
 for P in 8000 8001 8002; do until_ "curl -sf -m 2 -o /dev/null http://127.0.0.1:$P/site/a.html" 40; done
+# a picture as soon as the screen is no longer black: a simulator that has just started needs its time for the first web view
+there() { local n=0; while :; do sleep 2; n=$((n+2)); xcrun simctl io "$DEV" screenshot "$1" 2>/dev/null; [ "$(stat -f %z "$1")" -gt 90000 ] || [ $n -ge 90 ] && break; done; sleep 1; xcrun simctl io "$DEV" screenshot "$1" 2>/dev/null; echo "$(basename "$1") after $n s, $(stat -f %z "$1") bytes"; }
+xcrun simctl launch "$DEV" $ID -seed "$SEED"; there "$OUT/start.png"; xcrun simctl terminate "$DEV" $ID
 if [[ " $PART " == *" pages "* ]]; then
 echo "== the same as on the PC?"
 xcrun simctl launch "$DEV" $ID -check; until_ 'test -s "$D/got.json"' 60; sleep 1; cp "$D/got.json" "$OUT/" && python3 "$T/compare.py" pages "$OUT/got.json" || FAIL=1
-# a picture as soon as the screen is no longer black (the simulator needs a few seconds for a web view)
-there() { local n=0; while :; do sleep 2; n=$((n+2)); xcrun simctl io "$DEV" screenshot "$1" 2>/dev/null; [ "$(stat -f %z "$1")" -gt 90000 ] || [ $n -ge 30 ] && break; done; sleep 1; xcrun simctl io "$DEV" screenshot "$1" 2>/dev/null; echo "$(basename "$1") after $n s, $(stat -f %z "$1") bytes"; }
-xcrun simctl launch "$DEV" $ID -seed "$SEED"; there "$OUT/start.png"; xcrun simctl terminate "$DEV" $ID
 xcrun simctl launch "$DEV" $ID -settings; there "$OUT/settings.png"; xcrun simctl terminate "$DEV" $ID
 fi
 if [[ " $PART " == *" ui "* ]]; then

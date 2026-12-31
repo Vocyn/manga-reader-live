@@ -162,10 +162,16 @@ final class Shell: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigat
             if reader.state == .idle {
                 let v = reader.voice
                 v.ready()
-                Task { _ = await v.say("Hey. This is how I sound when I read to you.") { _ in } }
+                Task { if Voice.list.isEmpty { await Voice.look() }; _ = await v.say("Hey. This is how I sound when I read to you.") { _ in } }
             }
         case "boxes": reader.boxes = on
-        case "more": more()
+        case "more":                                                            // what is known at once, and again if a voice came or went
+            more()
+            Task {
+                let was = Voice.list.map(\.identifier)
+                await Voice.look()
+                if Voice.list.map(\.identifier) != was { more() }
+            }
         case "copy": UIPasteboard.general.string = reader.report
         case "tick": knock.selectionChanged()
         default: break
