@@ -1,0 +1,25 @@
+name: Two builds, turn by turn
+# The simulator on GitHub's Macs is fast one minute and slow the next. This tries the buttons on two builds in turns on the same Mac, so a difference comes from the app and not from the machine.
+on:
+  workflow_dispatch:
+    inputs:
+      old: { description: "run with the older build", required: true }
+      new: { description: "run with the newer build", required: true }
+permissions: { contents: read, actions: read }
+jobs:
+  turns:
+    runs-on: macos-26
+    timeout-minutes: 20
+    strategy: { fail-fast: false, matrix: { order: ["old new old new", "new old new old", "old new new old", "new old old new"] } }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: sim-app, path: old, run-id: "${{ inputs.old }}", github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { name: sim-app, path: new, run-id: "${{ inputs.new }}", github-token: "${{ github.token }}" }
+      - run: |
+          for V in old new; do (cd $V && unzip -q sim.zip); done; N=0
+          for V in ${{ matrix.order }}; do N=$((N+1)); echo "#### turn $N $V, load $(sysctl -n vm.loadavg)"; bash test/run.sh $V/MangaLive.app shots/$N-$V hands 2>&1 | grep -E "^fine|^WRONG|bytes|all fine" || true; done
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: "turns-${{ strategy.job-index }}", path: "shots/*/log-hands.txt", retention-days: 7 }
