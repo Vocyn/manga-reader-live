@@ -28,7 +28,7 @@ final class Shell: NSObject, ObservableObject, WKScriptMessageHandler, WKNavigat
     let reader = Reader()
     let stack = Stack()
     let page: WKWebView
-    private var ready = false
+    private(set) var ready = false
     private var open = false
     private var watch: Set<AnyCancellable> = []
     private let knock = UISelectionFeedbackGenerator()

@@ -18,6 +18,7 @@ enum Check {
         UserDefaults.standard.set(a.contains("-boxes"), forKey: "boxes")
         while !reader.loaded { try? await Task.sleep(nanoseconds: 100_000_000) }
         reader.event?("models ready, memory \(Int(memory())) MB, voices \(Voice.list.count), voice \(Voice.voice?.identifier ?? "none")")
+        while !shell.ready { await rest(0.05) }; reader.event?("screens there")
         if buttons { await screens(shell, to); return }
         reader.browser.open(to); var n = 0
         reader.shots = { p in n += 1; if let c = p.cg, let d = UIImage(cgImage: c).pngData() { try? d.write(to: docs.appendingPathComponent("shot-\(n).png")) } }
@@ -55,7 +56,7 @@ enum Check {
         ok(shell.stack.hitTest(mid, with: nil)?.isDescendant(of: web) == true, "a finger in the hole reaches the website")
         ok(shell.stack.hitTest(low, with: nil)?.isDescendant(of: shell.page) == true, "a finger on the buttons reaches the buttons")
         _ = await js("document.querySelector('#b-play').click()"); await until(12) { reader.state == .reading && reader.word > 0 }; await rest(0.15)
-        let bar = await js("return S.state + ' ' + document.querySelectorAll('#line em').length + ' ' + !!document.querySelector('#line .on') + ' ' + document.querySelector('#no').textContent + ' ' + document.querySelector('#b-play').getAttribute('aria-label')"); ok(bar.hasPrefix("reading ") && bar.hasSuffix(" Pause") && bar.contains(" true 1 / "), "the bar while it reads: \(bar)")
+        let bar = await js("for (let i = 0; i < 60 && !document.querySelector('#line .on'); i++) await new Promise(r => setTimeout(r, 50)); return S.state + ' ' + document.querySelectorAll('#line em').length + ' ' + !!document.querySelector('#line .on') + ' ' + document.querySelector('#no').textContent + ' ' + document.querySelector('#b-play').getAttribute('aria-label')"); ok(bar.hasPrefix("reading ") && bar.hasSuffix(" Pause") && bar.contains(" true 1 / "), "the bar while it reads: \(bar)")
         await rest(2)
         let sheet = await js("document.querySelector('#b-set2').click(); await new Promise(r => setTimeout(r, 900)); return more.voices.length + ' ' + more.best"); ok(!sheet.hasPrefix("0") && sheet != "no answer", "settings know the voices: \(sheet)")
         ok(shell.stack.hitTest(mid, with: nil)?.isDescendant(of: shell.page) == true, "with the settings open no finger reaches the website"); await rest(3)

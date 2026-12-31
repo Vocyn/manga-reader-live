@@ -14,10 +14,10 @@ const note = t => { const n = $("#note"); n.textContent = t || ""; n.hidden = !t
 /* ---------- looks ---------- */
 /* frame, fill, word: how the bubble and the spoken word are marked on the manga page */
 const LOOKS = {
-  dark: { name: "Dark", say: "Black, paper and gold", room: "#000000", frame: "#d8932a", fill: "rgba(238,195,132,.16)", word: "rgba(245,178,60,.55)" },
+  dark: { name: "Dark", say: "Black, paper and gold", room: "#000000", frame: "#d8932a", fill: "rgba(238,195,132,.16)", word: "rgba(245,178,60,.8)" },
   ink: { name: "Ink", say: "White paper, black ink", room: "#fbfaf7", bright: true, frame: "#17171a", fill: "rgba(23,23,26,.05)", word: "rgba(23,23,26,.27)" },
-  lume: { name: "Lume", say: "The glowing paint of a watch", room: "#060706", frame: "#55b52c", fill: "rgba(170,240,130,.16)", word: "rgba(140,232,88,.55)" },
-  day: { name: "Daylight", say: "Soft white, and a patch of sun", room: "#f4f3f0", bright: true, frame: "#8a8272", fill: "rgba(255,226,150,.16)", word: "rgba(255,206,92,.55)" }
+  lume: { name: "Lume", say: "The glowing paint of a watch", room: "#060706", frame: "#55b52c", fill: "rgba(170,240,130,.16)", word: "rgba(140,232,88,.8)" },
+  day: { name: "Daylight", say: "Soft white, and a patch of sun", room: "#f4f3f0", bright: true, frame: "#8a8272", fill: "rgba(255,226,150,.16)", word: "rgba(255,206,92,.8)" }
 };
 function look(n) { if (!Object.hasOwn(LOOKS, n)) n = "dark"; D.look = n; document.documentElement.dataset.look = n; const { room, bright, frame, fill, word } = LOOKS[n]; tell({ do: "look", room, bright: !!bright, paint: { frame, fill, word } }) }
 
@@ -49,7 +49,7 @@ function cover(name) {
 const blank = () => draw("svg", { class: "cover new", viewBox: "0 0 200 294", "aria-hidden": "true" }, draw("rect", { x: 1, y: 1, width: 198, height: 292, rx: 3 }), draw("path", { d: "M100 125v44M78 147h44" }));
 
 /* ---------- the sites ---------- */
-const last = s => s.read ? tidy(s.read.title, s.read.url) : host(s.url);
+const last = s => { const t = s.read ? tidy(s.read.title, s.read.url) : ""; return t && t !== s.name ? t : host(s.url) };
 function sites() {
   const n = D.sites.length, list = D.list && n > 0; $("#t-sites").classList.toggle("row", !list); $("#row").hidden = $("#chosen").hidden = list; $("#all").hidden = !list; $("#b-view").hidden = !n || tab !== "sites"; $("#b-view use").setAttribute("href", list ? "#shelf" : "#list"); $("#b-view").setAttribute("aria-label", list ? "Show as covers" : "Show as a list");
   if (list) { $("#all").replaceChildren(...D.sites.map(s => el("li", { className: "item" }, el("button", { onclick: () => read(s) }, cover(s.name), el("span", {}, el("b", { textContent: s.name }), el("small", { textContent: last(s) }))), el("button", { className: "icon", "aria-label": "Edit " + s.name, onclick: () => about(s) }, icon("more"))))); return }

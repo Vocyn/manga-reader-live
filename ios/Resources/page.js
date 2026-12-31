@@ -95,12 +95,15 @@ window.mr = (() => {
   // The highlight: a layer over everything that follows the picture. Boxes are parts of the picture, 0...1
   const css = (e, o) => { for (const k in o) e.style.setProperty(k, o[k], 'important'); return e };
   function box(style) { const e = css(document.createElement('div'), { position: 'absolute', 'box-sizing': 'border-box', 'pointer-events': 'none', display: 'none', margin: '0', ...style }); layer.appendChild(e); return e }
+  function gone() { if (layer) { layer.remove(); word.remove(); layer = null } }
   function ready() {
-    if (layer && layer.isConnected) return;
+    if (layer && layer.isConnected && word.isConnected) return; gone();
     layer = css(document.createElement('div'), { position: 'fixed', left: '0', top: '0', width: '0', height: '0', 'z-index': '2147483647', 'pointer-events': 'none', visibility: 'visible' });
     document.documentElement.appendChild(layer); dots = [];
     frame = box({ border: '3px solid ' + (paint.frame || '#d8932a'), 'border-radius': '14px', background: paint.fill || 'rgba(238,195,132,.16)', 'box-shadow': '0 0 0 1.5px rgba(255,255,255,.85)' });     // the light line around it: for black pages
-    word = box({ 'border-radius': '4px', background: paint.word || 'rgba(245,178,60,.55)', 'mix-blend-mode': 'multiply' });
+    // The spoken word: like a marker pen, black letters stay black. Not in the layer: it could then only mix with the layer, not with the page below.
+    word = css(document.createElement('div'), { position: 'fixed', 'z-index': '2147483646', 'box-sizing': 'border-box', 'pointer-events': 'none', display: 'none', margin: '0', visibility: 'visible', 'border-radius': '4px', background: paint.word || 'rgba(245,178,60,.8)', 'mix-blend-mode': 'multiply' });
+    document.documentElement.appendChild(word);
   }
   function put(e, b, grow) {
     if (!b || !cur) { css(e, { display: 'none' }); return }
@@ -111,7 +114,7 @@ window.mr = (() => {
     put(frame, show.box, 5); put(word, show.words && show.words[show.at], 2); dots.forEach((d, i) => put(d, show.all && show.all[i], 1)); loop = requestAnimationFrame(draw);
   }
   function mark(box_, words, all, look) {                                             // look: the colours of the app's look
-    if (look && look.frame !== paint.frame) { paint = look; if (layer) { layer.remove(); layer = null } }
+    if (look && look.frame !== paint.frame) { paint = look; gone() }
     ready(); show = { box: box_, words, at: -1, all };
     const want = all ? all.length : 0;
     while (dots.length < want) { const d = box({ border: '2px dashed #0a84ff', 'border-radius': '8px' }), t = css(document.createElement('b'), { position: 'absolute', left: '-2px', top: '-2px', background: '#0a84ff', color: '#fff', font: 'bold 12px -apple-system', padding: '1px 5px', 'border-radius': '6px' }); t.textContent = dots.length + 1; d.appendChild(t); dots.push(d) }
@@ -119,7 +122,7 @@ window.mr = (() => {
     if (!loop) loop = requestAnimationFrame(draw);
   }
   function at(n) { if (show) show.at = n }
-  function clear() { show = null; if (loop) cancelAnimationFrame(loop); loop = 0; if (layer) { layer.remove(); layer = null } }
+  function clear() { show = null; if (loop) cancelAnimationFrame(loop); loop = 0; gone() }
   function hit(x, y) {                                                                // a tap: which part of which picture
     const e = pages().find(e => { const r = rect(e); return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom }); if (!e) return null;
     const same = e === cur, r = rect(e); return { same, x: (x - r.x) / r.width, y: (y - r.y) / r.height };

@@ -17,13 +17,15 @@ for P in 8000 8001 8002; do until_ "curl -sf -m 2 -o /dev/null http://127.0.0.1:
 if [[ " $PART " == *" pages "* ]]; then
 echo "== the same as on the PC?"
 xcrun simctl launch "$DEV" $ID -check; until_ 'test -s "$D/got.json"' 60; sleep 1; cp "$D/got.json" "$OUT/" && python3 "$T/compare.py" pages "$OUT/got.json" || FAIL=1
-xcrun simctl launch "$DEV" $ID -seed "$SEED"; sleep 5; xcrun simctl io "$DEV" screenshot "$OUT/start.png" 2>/dev/null; xcrun simctl terminate "$DEV" $ID
-xcrun simctl launch "$DEV" $ID -settings; sleep 5; xcrun simctl io "$DEV" screenshot "$OUT/settings.png" 2>/dev/null; xcrun simctl terminate "$DEV" $ID
+# a picture as soon as the screen is no longer black (the simulator needs a few seconds for a web view)
+there() { local n=0; while :; do sleep 2; n=$((n+2)); xcrun simctl io "$DEV" screenshot "$1" 2>/dev/null; [ "$(stat -f %z "$1")" -gt 90000 ] || [ $n -ge 30 ] && break; done; sleep 1; xcrun simctl io "$DEV" screenshot "$1" 2>/dev/null; echo "$(basename "$1") after $n s, $(stat -f %z "$1") bytes"; }
+xcrun simctl launch "$DEV" $ID -seed "$SEED"; there "$OUT/start.png"; xcrun simctl terminate "$DEV" $ID
+xcrun simctl launch "$DEV" $ID -settings; there "$OUT/settings.png"; xcrun simctl terminate "$DEV" $ID
 fi
 if [[ " $PART " == *" ui "* ]]; then
   echo "== the app's own screens"; rm -f "$D/log.txt"
   xcrun simctl launch "$DEV" $ID -ui "http://127.0.0.1:8000/site/a.html" -speed 0.5
-  for N in 1 2 3 4 5 6; do sleep 3; xcrun simctl io "$DEV" screenshot "$OUT/ui-$N.png" 2>/dev/null; done
+  N=0; for L in "empty shelf" "site kept" "website in the hole" "say 1" "settings know" "it knows"; do N=$((N+1)); until_ 'grep -qE "$L| error|^ *[0-9.]+ end" "$D/log.txt"' 40; xcrun simctl io "$DEV" screenshot "$OUT/ui-$N.png" 2>/dev/null; done
   until_ 'grep -qE "^ *[0-9.]+ (end|error)" "$D/log.txt"' 40; cp "$D/log.txt" "$OUT/log-ui.txt"; grep -E " (ui|error|end)" "$OUT/log-ui.txt"
   [ "$(grep -c ' ui ok ' "$OUT/log-ui.txt")" -ge 13 ] && ! grep -qE " ui BAD|error" "$OUT/log-ui.txt" || FAIL=1
   xcrun simctl terminate "$DEV" $ID
