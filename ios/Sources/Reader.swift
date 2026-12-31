@@ -174,6 +174,7 @@ final class Reader: ObservableObject {
             } else { try await Task.sleep(nanoseconds: 700_000_000) }                                      // only dots or signs: a short look
             i = jump ?? i + 1; jump = nil
         }
+        if try await browser.call("return mr.near()") as? Bool == false { throw Moved() }                // scrolled on by hand during the last bubble: not back to the page after this one
         lastEnd = Date()
         let two: (Double?) -> String = { $0.map { String(format: "%.2f", $0) } ?? "-" }
         note("page \(s.n + 1)/\(s.of) \(s.kind) \(pic.w)x\(pic.h): snapshot \(two(t1.timeIntervalSince(t0))) s, bubbles \(mine.count) in \(two(f.seconds)) s, \(f.panels) panels, reading \(two(times > 0 ? readTime / Double(times) : nil)) s each, first word after \(two(first)) s, pause between pages \(two(gap)) s, voice start \(two(voiceWait)) s, spoken \(spoken), words lit \(told), voice restarted \(voice.restarts), memory \(Int(memory())) MB")

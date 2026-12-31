@@ -68,7 +68,8 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
         guard now === u else { return }
         now = nil; word = nil; guardTask?.cancel(); let d = done; done = nil; d?.resume(returning: whole)
     }
-    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didStart u: AVSpeechUtterance) { Task { @MainActor in if self.now === u { self.wait = Date().timeIntervalSince(self.asked) } } }
+    nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didStart u: AVSpeechUtterance) { Task { @MainActor in if self.now === u { self.wait = Date().timeIntervalSince(self.asked); if self.held { self.s.pauseSpeaking(at: .immediate) } } }         // paused before it had started: Apple's voice would speak all the same
+    }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, willSpeakRangeOfSpeechString r: NSRange, utterance u: AVSpeechUtterance) { Task { @MainActor in if self.now === u { self.words += 1; self.word?(r) } } }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { Task { @MainActor in self.finish(u, true) } }
     nonisolated func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { Task { @MainActor in self.finish(u, false) } }
