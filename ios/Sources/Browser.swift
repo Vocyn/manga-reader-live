@@ -23,9 +23,9 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
     @Published var canBack = false
     @Published var canForward = false
     @Published var trouble: String?
-    var tapped: ((CGPoint) -> Void)?, left: (() -> Void)?, opened: ((URL, String) -> Void)?
+    var tapped: ((CGPoint) -> Void)?, left: (() -> Void)?, broke: (() -> Void)?
     private let world = WKContentWorld.world(name: "reader")
-    private var watch: [NSKeyValueObservation] = [], settled = false
+    private var watch: [NSKeyValueObservation] = [], settled = false, asked: URL?
 
     override init() {
         let c = WKWebViewConfiguration()
@@ -51,8 +51,11 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         var u = t.contains("://") ? URL(string: t) : nil
         if u == nil, !t.contains(" "), t.contains(".") { u = URL(string: "https://" + t) }
         if u == nil { var c = URLComponents(string: "https://duckduckgo.com/")!; c.queryItems = [URLQueryItem(name: "q", value: t)]; u = c.url }
-        if let u { trouble = nil; settled = false; web.load(URLRequest(url: u)) }
+        if let u { load(u) }
     }
+    private func load(_ u: URL) { trouble = nil; settled = false; asked = u; title = ""; address = u.absoluteString; web.load(URLRequest(url: u)) }
+    /// Once more: the page that is there, or the one that didn't open
+    func again() { if trouble != nil || web.url == nil, let asked { load(asked) } else { web.reload() } }
     @discardableResult func call(_ js: String, _ a: [String: Any] = [:]) async throws -> Any? {
         do { return try await web.callAsyncJavaScript(js, arguments: a, in: nil, contentWorld: world) }
         catch let e as NSError where e.userInfo["WKJavaScriptExceptionMessage"] != nil { throw Trouble("Page script: \(e.userInfo["WKJavaScriptExceptionMessage"]!) (line \(e.userInfo["WKJavaScriptExceptionLineNumber"] ?? "?"), \(js.prefix(30)))") }
@@ -79,10 +82,10 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
 
     func webView(_ w: WKWebView, didStartProvisionalNavigation n: WKNavigation!) { trouble = nil }
     func webView(_ w: WKWebView, didCommit n: WKNavigation!) { left?() }
-    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { settled = true; if let u = w.url { opened?(u, w.title ?? "") } }
+    func webView(_ w: WKWebView, didFinish n: WKNavigation!) { settled = true }
     func webView(_ w: WKWebView, didFail n: WKNavigation!, withError e: Error) { failed(e) }
     func webView(_ w: WKWebView, didFailProvisionalNavigation n: WKNavigation!, withError e: Error) { failed(e) }
-    private func failed(_ e: Error) { let c = (e as NSError).code; if c != NSURLErrorCancelled && c != 102 { trouble = e.localizedDescription } }
+    private func failed(_ e: Error) { let c = (e as NSError).code; if c != NSURLErrorCancelled && c != 102 { trouble = e.localizedDescription; broke?() } }
     func webViewWebContentProcessDidTerminate(_ w: WKWebView) { left?(); w.reload() }
     /// Ads on manga sites like to throw the reader to another site. Only a tap on a link, a form or the address bar may do that.
     func webView(_ w: WKWebView, decidePolicyFor a: WKNavigationAction) async -> WKNavigationActionPolicy {
@@ -90,6 +93,7 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
         guard ["http", "https", "about", "blob", "data"].contains(to.scheme ?? "") else { return .cancel }                 // no jumps into other apps
         if a.navigationType == .other, settled, let from = w.url?.host, let h = to.host, Browser.site(from) != Browser.site(h) { return .cancel }
         if a.navigationType != .other { settled = false }
+        asked = to
         return .allow
     }
     /// Links that want a new window open here if they stay on the site, else not at all
@@ -105,9 +109,3 @@ final class Browser: NSObject, ObservableObject, WKNavigationDelegate, WKUIDeleg
 }
 
 struct Trouble: LocalizedError { let text: String; init(_ t: String) { text = t }; var errorDescription: String? { text } }
-
-struct WebScreen: UIViewRepresentable {
-    let web: WKWebView
-    func makeUIView(context: Context) -> WKWebView { web }
-    func updateUIView(_ v: WKWebView, context: Context) {}
-}

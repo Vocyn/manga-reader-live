@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1">
+<title>Manga Live</title>
+<link rel="stylesheet" href="ui.css">
+</head>
+<body>
+<svg width="0" height="0" aria-hidden="true" style="position:absolute"><defs>
+  <symbol id="gear" viewBox="0 0 24 24"><path d="M4 7.500h8.500M17.500 7.500H20M4 16.500h2.500M11.500 16.500H20"/><circle cx="15" cy="7.500" r="2.500"/><circle cx="9" cy="16.500" r="2.500"/></symbol>
+  <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+  <symbol id="play" viewBox="0 0 24 24"><path d="M8 5.200v13.600c0 .8.9 1.300 1.500.8l10-6.800c.6-.4.6-1.200 0-1.600l-10-6.800C8.900 3.900 8 4.400 8 5.200z" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="pause" viewBox="0 0 24 24"><rect x="6.500" y="4.500" width="4" height="15" rx="1.200" fill="currentColor" stroke="none"/><rect x="13.500" y="4.500" width="4" height="15" rx="1.200" fill="currentColor" stroke="none"/></symbol>
+  <symbol id="prev" viewBox="0 0 24 24"><path d="M18 6.500 10 12l8 5.500zM6 6v12"/></symbol>
+  <symbol id="next" viewBox="0 0 24 24"><path d="m6 6.500 8 5.500-8 5.500zM18 6v12"/></symbol>
+  <symbol id="mark" viewBox="0 0 24 24"><path d="M7 4.500h10a.5.5 0 0 1 .5.5v14.500L12 15.700 6.500 19.500V5a.5.5 0 0 1 .5-.5z"/></symbol>
+  <symbol id="home" viewBox="0 0 24 24"><path d="m14.500 5-7 7 7 7"/></symbol>
+  <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5.500 4.500 10 9 14.500M4.500 10H15a4.500 4.500 0 0 1 0 9h-3"/></symbol>
+  <symbol id="more" viewBox="0 0 24 24"><path d="M5.500 12h.01M12 12h.01M18.500 12h.01" stroke-width="2.600"/></symbol>
+  <symbol id="right" viewBox="0 0 24 24"><path d="M20 6.500H5M8.500 3 5 6.500 8.500 10M20 13h-9M20 18.500h-9"/></symbol>
+  <symbol id="shelf" viewBox="0 0 24 24"><path d="M5 4.500v15M9.500 4.500v15M13.200 5.300l4.600 14.200M4 19.500h16.500"/></symbol>
+  <symbol id="list" viewBox="0 0 24 24"><path d="M8.500 6.500H20M8.500 12H20M8.500 17.500H20M4 6.500h.01M4 12h.01M4 17.500h.01"/></symbol>
+  <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7.500V12l3 2"/></symbol>
+  <symbol id="seek" viewBox="0 0 24 24"><circle cx="10.800" cy="10.800" r="6.300"/><path d="m15.500 15.500 4.500 4.500"/></symbol>
+</defs></svg>
+
+<div id="house">
+  <header><h1 id="where">Manga Live</h1><button class="icon" id="b-view" aria-label="Show as a list"><svg aria-hidden="true"><use href="#list"/></svg></button><button class="icon" id="b-add" aria-label="Add a site"><svg aria-hidden="true"><use href="#plus"/></svg></button><button class="icon" id="b-set" aria-label="Settings"><svg aria-hidden="true"><use href="#gear"/></svg></button></header>
+  <section class="tab" id="t-sites" aria-labelledby="where">
+    <ul id="row" aria-label="Your sites"></ul>
+    <div id="chosen" aria-live="polite"><h2 id="title"></h2><p id="by"></p><div class="acts"><button class="main" id="go"></button><button class="quiet" id="about">Edit</button></div><p id="count"></p></div>
+    <ul id="all" aria-label="Your sites" hidden></ul>
+  </section>
+  <section class="tab" id="t-recent" aria-labelledby="where" hidden></section>
+  <section class="tab" id="t-seek" aria-labelledby="where" hidden>
+    <form id="find" action="#"><label for="q">Name of a manga, or a link</label><input id="q" type="text" inputmode="web-search" enterkeyhint="go" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><button class="main" type="submit">Search</button></form>
+    <p class="help">Names are looked up with DuckDuckGo. When you find a site you like, press the bookmark at the top to keep it.</p>
+  </section>
+  <nav id="tabs" aria-label="Main"><button data-tab="sites"><svg aria-hidden="true"><use href="#shelf"/></svg>Sites</button><button data-tab="recent"><svg aria-hidden="true"><use href="#clock"/></svg>Recent</button><button data-tab="seek"><svg aria-hidden="true"><use href="#seek"/></svg>Search</button></nav>
+</div>
+
+<div id="read" hidden>
+  <div id="top"><button class="icon" id="b-home" aria-label="Your sites"><svg aria-hidden="true"><use href="#home"/></svg></button><button class="icon" id="b-back" aria-label="Page before"><svg aria-hidden="true"><use href="#undo"/></svg></button><button id="b-page" aria-label="This page"><span></span></button><button class="icon" id="b-mark" aria-label="Save this site" aria-pressed="false"><svg aria-hidden="true"><use href="#mark"/></svg></button><button class="icon" id="b-set2" aria-label="Settings"><svg aria-hidden="true"><use href="#gear"/></svg></button><i id="load" hidden></i></div>
+  <div id="hole"><div id="oops" hidden><h2>This page didn’t open</h2><p></p><button class="main">Try again</button></div></div>
+  <div id="player">
+    <div id="say"><p id="line"><span></span></p><b id="no"></b></div>
+    <div id="far" role="progressbar" aria-label="Pages read"><i></i></div>
+    <div id="keys"><button id="b-speed" aria-label="Speed"></button><button class="icon" id="b-prev" aria-label="Bubble before"><svg aria-hidden="true"><use href="#prev"/></svg></button><button id="b-play" aria-label="Read"><svg aria-hidden="true"><use href="#play"/></svg><i></i></button><button class="icon" id="b-next" aria-label="Next bubble"><svg aria-hidden="true"><use href="#next"/></svg></button><button class="icon" id="b-right"><svg aria-hidden="true"><use href="#right"/></svg></button></div>
+  </div>
+</div>
+
+<p id="note" role="status" hidden></p>
+<dialog id="sheet"><button class="icon" id="shut" aria-label="Close"><svg aria-hidden="true"><use href="#close"/></svg></button><div class="in"></div></dialog>
+<script src="ui.js"></script>
+</body>
+</html>

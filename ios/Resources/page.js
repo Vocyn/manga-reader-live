@@ -2,7 +2,7 @@
 // It reads no picture data and sends nothing anywhere; the app only gets positions.
 window.mr = (() => {
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  let cur = null, curSrc = '', layer = null, frame = null, word = null, dots = [], loop = 0, show = null, hidden = [];
+  let cur = null, curSrc = '', layer = null, frame = null, word = null, dots = [], loop = 0, paint = {}, show = null, hidden = [];
   const rect = e => e.getBoundingClientRect();
   const address = e => e.tagName === 'CANVAS' ? 'canvas' : (e.currentSrc || e.src || e.dataset.src || e.dataset.lazySrc || '');
   const family = e => { const u = address(e); if (u === 'canvas' || !u) return u || '-'; if (/^(blob|data):/.test(u)) return u.slice(0, 4); try { return new URL(u, location.href).host } catch { return '-' } };
@@ -99,8 +99,8 @@ window.mr = (() => {
     if (layer && layer.isConnected) return;
     layer = css(document.createElement('div'), { position: 'fixed', left: '0', top: '0', width: '0', height: '0', 'z-index': '2147483647', 'pointer-events': 'none', visibility: 'visible' });
     document.documentElement.appendChild(layer); dots = [];
-    frame = box({ border: '3px solid #ff9f0a', 'border-radius': '16px', background: 'rgba(255,190,40,.16)', transition: 'opacity .15s' });
-    word = box({ 'border-radius': '5px', background: 'rgba(255,170,0,.45)', 'mix-blend-mode': 'multiply' });
+    frame = box({ border: '3px solid ' + (paint.frame || '#d8932a'), 'border-radius': '14px', background: paint.fill || 'rgba(238,195,132,.16)', 'box-shadow': '0 0 0 1.5px rgba(255,255,255,.85)' });     // the light line around it: for black pages
+    word = box({ 'border-radius': '4px', background: paint.word || 'rgba(245,178,60,.55)', 'mix-blend-mode': 'multiply' });
   }
   function put(e, b, grow) {
     if (!b || !cur) { css(e, { display: 'none' }); return }
@@ -110,7 +110,8 @@ window.mr = (() => {
     loop = 0; if (!show) return;
     put(frame, show.box, 5); put(word, show.words && show.words[show.at], 2); dots.forEach((d, i) => put(d, show.all && show.all[i], 1)); loop = requestAnimationFrame(draw);
   }
-  function mark(box_, words, all) {
+  function mark(box_, words, all, look) {                                             // look: the colours of the app's look
+    if (look && look.frame !== paint.frame) { paint = look; if (layer) { layer.remove(); layer = null } }
     ready(); show = { box: box_, words, at: -1, all };
     const want = all ? all.length : 0;
     while (dots.length < want) { const d = box({ border: '2px dashed #0a84ff', 'border-radius': '8px' }), t = css(document.createElement('b'), { position: 'absolute', left: '-2px', top: '-2px', background: '#0a84ff', color: '#fff', font: 'bold 12px -apple-system', padding: '1px 5px', 'border-radius': '6px' }); t.textContent = dots.length + 1; d.appendChild(t); dots.push(d) }

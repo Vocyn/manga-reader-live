@@ -17,6 +17,9 @@ final class Voice: NSObject, AVSpeechSynthesizerDelegate {
     }
     static var voice: AVSpeechSynthesisVoice? {
         if let id = UserDefaults.standard.string(forKey: chosen), let v = AVSpeechSynthesisVoice(identifier: id) { return v }
+        return best
+    }
+    static var best: AVSpeechSynthesisVoice? {
         if let v = list.first, v.quality != .default { return v }
         return AVSpeechSynthesisVoice(language: "en-US")
     }

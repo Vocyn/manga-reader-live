@@ -6,17 +6,20 @@ enum Check {
     static let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
     private static func write(_ n: String, _ d: Any) { if let j = try? JSONSerialization.data(withJSONObject: d, options: [.prettyPrinted, .sortedKeys]) { try? j.write(to: docs.appendingPathComponent(n)) } }
 
-    @MainActor static func run(_ reader: Reader) async {
+    @MainActor static func run(_ shell: Shell) async {
+        let reader = shell.reader
         let a = ProcessInfo.processInfo.arguments
         if a.contains("-check") { let r = await Task.detached { pages() }.value; write("got.json", r); exit(0) }
-        guard let i = a.firstIndex(of: "-site"), i + 1 < a.count else { return }
+        let buttons = a.contains("-ui")
+        guard let to = Shell.argument(buttons ? "-ui" : "-site") else { return }
         let log = docs.appendingPathComponent("log.txt"), t0 = Date(); FileManager.default.createFile(atPath: log.path, contents: nil)
         let h = try? FileHandle(forWritingTo: log)
         reader.event = { h?.write(Data(String(format: "%7.2f %@\n", Date().timeIntervalSince(t0), $0).utf8)) }
         UserDefaults.standard.set(a.contains("-boxes"), forKey: "boxes")
         while !reader.loaded { try? await Task.sleep(nanoseconds: 100_000_000) }
         reader.event?("models ready, memory \(Int(memory())) MB, voices \(Voice.list.count), voice \(Voice.voice?.identifier ?? "none")")
-        reader.browser.open(a[i + 1]); var n = 0
+        if buttons { await screens(shell, to); return }
+        reader.browser.open(to); var n = 0
         reader.shots = { p in n += 1; if let c = p.cg, let d = UIImage(cgImage: c).pngData() { try? d.write(to: docs.appendingPathComponent("shot-\(n).png")) } }
         if a.contains("-hands") { for _ in 0..<60 where reader.browser.loading || reader.browser.address.isEmpty { await rest(0.25) }; await rest(1.5) } else { await rest(0.3) }          // the others press play before the page is there
         reader.event?("play"); reader.start()
@@ -32,6 +35,34 @@ enum Check {
         await act("scroll to the third page", 4) { _ = try? await reader.browser.call("document.scrollingElement.scrollTo({top: document.querySelectorAll('p img')[2].getBoundingClientRect().top + scrollY - 60, behavior: 'instant'})") }
         await act("other direction", 3) { reader.right = false; reader.start() }
         await act("load again", 2.5) { reader.stop(); reader.browser.web.reload() }; await act("play again", 3) { reader.start() }; reader.stop(); reader.event?("end")
+    }
+    /// The app's own screens, pressed the way a finger would: add a site, open it, read, save, go back. Every line says ok or BAD.
+    @MainActor private static func screens(_ shell: Shell, _ to: String) async {
+        let reader = shell.reader, web = reader.browser.web
+        func ok(_ c: Bool, _ t: String) { reader.event?("ui \(c ? "ok " : "BAD") \(t)") }
+        func js(_ t: String) async -> String { ((try? await shell.page.callAsyncJavaScript(t, arguments: ["to": to], in: nil, contentWorld: .page)) as? String) ?? "no answer" }
+        func until(_ s: Double, _ f: () -> Bool) async { for _ in 0..<Int(s * 10) where !f() { await rest(0.1) } }
+        await rest(1)
+        let empty = await js("return D.sites.length + ' ' + S.loaded + ' ' + document.querySelector('#title').textContent"); ok(empty == "0 true Your sites go here", "empty shelf: \(empty)")
+        ok(web.isHidden, "no website behind the shelf")
+        let added = await js("document.querySelector('#go').click(); document.querySelector('#f-url').value = to; document.querySelector('#f-name').value = 'Test site A'; document.querySelector('#sheet form .main').click(); return D.sites.length + ' ' + D.sites[0].name"); ok(added == "1 Test site A", "site added: \(added)")
+        await rest(1.5)
+        ok(UserDefaults.standard.string(forKey: "library")?.contains("Test site A") == true, "site kept on the phone")
+        _ = await js("document.querySelector('#go').click()"); await until(8) { reader.browser.title == "Test site A" }; await rest(1.5)
+        let safe = await js("const t = getComputedStyle(document.querySelector('#top')).paddingTop, b = getComputedStyle(document.querySelector('#tabs')).paddingBottom; return t + ' ' + b")
+        ok(!web.isHidden && web.frame == shell.stack.hole && web.frame.height > 500, "website in the hole: \(web.frame), edges \(safe)")
+        let mid = CGPoint(x: web.frame.midX, y: web.frame.midY), low = CGPoint(x: web.frame.midX, y: shell.stack.bounds.height - 70)
+        ok(shell.stack.hitTest(mid, with: nil)?.isDescendant(of: web) == true, "a finger in the hole reaches the website")
+        ok(shell.stack.hitTest(low, with: nil)?.isDescendant(of: shell.page) == true, "a finger on the buttons reaches the buttons")
+        _ = await js("document.querySelector('#b-play').click()"); await until(12) { reader.state == .reading && reader.word > 0 }; await rest(0.15)
+        let bar = await js("return S.state + ' ' + document.querySelectorAll('#line em').length + ' ' + !!document.querySelector('#line .on') + ' ' + document.querySelector('#no').textContent + ' ' + document.querySelector('#b-play').getAttribute('aria-label')"); ok(bar.hasPrefix("reading ") && bar.hasSuffix(" Pause") && bar.contains(" true 1 / "), "the bar while it reads: \(bar)")
+        await rest(2)
+        let sheet = await js("document.querySelector('#b-set2').click(); await new Promise(r => setTimeout(r, 900)); return more.voices.length + ' ' + more.best"); ok(!sheet.hasPrefix("0") && sheet != "no answer", "settings know the voices: \(sheet)")
+        ok(shell.stack.hitTest(mid, with: nil)?.isDescendant(of: shell.page) == true, "with the settings open no finger reaches the website"); await rest(3)
+        _ = await js("shut(); document.querySelector('#b-play').click()"); await rest(0.6); ok(reader.state == .paused, "paused")
+        _ = await js("document.querySelector('#b-home').click()"); await rest(1); ok(reader.state == .idle && web.isHidden, "back on the shelf, quiet")
+        let last = await js("return document.querySelector('#go').textContent + ' ' + D.recent.length"); ok(last == "Continue 1", "it knows what was read: \(last)")
+        reader.event?("end")
     }
     private static func rest(_ s: Double) async { try? await Task.sleep(nanoseconds: UInt64(s * 1_000_000_000)) }
     private static func pages() -> [String: Any] {

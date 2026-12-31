@@ -22,6 +22,12 @@ final class Reader: ObservableObject {
     @Published var loaded = false
     @Published var right = true { didSet { if let h = host, right != oldValue { UserDefaults.standard.set(right, forKey: "right." + h) } } }
     @AppStorage("boxes") var boxes = false
+    /// The sentence being spoken and which of its words, the page and how many there are: for the bar below
+    @Published var line = ""
+    @Published var word = -1
+    @Published var page = 0
+    @Published var pages = 0
+    var paint: [String: String] = [:]                                                      // the colours of the highlight
     let browser = Browser(), voice = Voice(), brain = Brain()
     var event: ((String) -> Void)?, shots: ((Picture) -> Void)?                            // only for the test in the simulator
     private struct Moved: Error {}
@@ -33,6 +39,7 @@ final class Reader: ObservableObject {
             guard let self else { return }; let early = self.state == .busy
             self.stop(); self.direction(); if early { self.event?("page came after play"); self.start() }
         }
+        browser.broke = { [weak self] in self?.stop() }
         browser.tapped = { [weak self] p in self?.tap(p) }
         // A call, or the headphones came off: pause
         for n in [AVAudioSession.interruptionNotification, AVAudioSession.routeChangeNotification] {
@@ -57,7 +64,7 @@ final class Reader: ObservableObject {
     func start() { let old = work; old?.cancel(); voice.stop(); state = .busy; status = "Looking at the page…"; lastEnd = nil; voice.ready(); work = Task { await old?.value; if !Task.isCancelled { await run() } } }
     func stop() {
         guard work != nil else { return }
-        work?.cancel(); work = nil; voice.stop(); state = .idle; status = ""; UIApplication.shared.isIdleTimerDisabled = false
+        work?.cancel(); work = nil; voice.stop(); state = .idle; status = ""; line = ""; word = -1; page = 0; pages = 0; UIApplication.shared.isIdleTimerDisabled = false
         Task { try? await browser.call("mr.clear(); mr.unhide()") }
     }
     /// The bubble before or after this one
@@ -117,7 +124,7 @@ final class Reader: ObservableObject {
                 try await Task.sleep(nanoseconds: 150_000_000); guard let n = try await browser.go(nil, from: from) else { throw Trouble("The page picture went away.") }; s = n
             }
         }
-        let shot = got!; shots?(shot.pic)
+        let shot = got!; shots?(shot.pic); page = s.n + 1; pages = s.of
         if shot.pic.blank { note("page \(s.n + 1): one colour only"); if s.of <= 1 { throw Trouble("This site doesn't let the app see the page.") } }
         let f = try await brain.find(shot.pic, right: right), W = Double(shot.pic.w), H = Double(shot.pic.h), p = shot.part
         part = p; size = (W, H)
@@ -136,7 +143,7 @@ final class Reader: ObservableObject {
         defer { reads.forEach { $0.cancel() } }
         let list: (Box) -> [Double] = { let q = place($0); return [q.x0, q.y0, q.x1, q.y1] }
         let all: Any = boxes ? mine.map { list($0.balloon ?? $0.box) } : NSNull()
-        if boxes, let b = mine.first { try await browser.call("mr.mark(b, [], all)", ["b": list(b.balloon ?? b.box), "all": all]) }
+        if boxes, let b = mine.first { try await browser.call("mr.mark(b, [], all, paint)", ["b": list(b.balloon ?? b.box), "all": all, "paint": paint]) }
         if state == .busy { state = .reading; status = "" }
         var i = 0, spoken = 0, first: Double?, gap: Double?, voiceWait = 0.0, told = 0, readTime = 0.0, times = 0
         while i < mine.count {
@@ -149,7 +156,8 @@ final class Reader: ObservableObject {
             }
             if jump == nil { back = false }
             let say = Prose.spoken(r.said.text), b = mine[i].balloon ?? mine[i].box
-            try await browser.call("mr.mark(b, w, all)", ["b": list(b), "w": r.said.words.map(list), "all": all])
+            try await browser.call("mr.mark(b, w, all, paint)", ["b": list(b), "w": r.said.words.map(list), "all": all, "paint": paint])
+            line = say; word = -1
             if first == nil { first = Date().timeIntervalSince(t0) }
             if say.contains(where: { $0.isLetter || $0.isNumber }) {
                 try await gate(); if let j = jump { i = j; jump = nil; continue }                     // pressed again in the meantime
@@ -157,7 +165,7 @@ final class Reader: ObservableObject {
                 if let l = lastEnd, gap == nil { gap = Date().timeIntervalSince(l) }
                 event?("say \(i) \(say)")
                 _ = await voice.say(say) { [weak self] q in
-                    let k = (starts.lastIndex { $0 <= q.location }) ?? 0; self?.event?("word \(i) \(k)")
+                    let k = (starts.lastIndex { $0 <= q.location }) ?? 0; self?.word = k; self?.event?("word \(i) \(k)")
                     Task { try? await self?.browser.call("mr.at(n)", ["n": k]) }
                 }
                 try Task.checkCancellation(); voiceWait = max(voiceWait, voice.wait); told += voice.words; spoken += 1
