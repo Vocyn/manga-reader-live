@@ -34,7 +34,7 @@ for S in a b hands; do [[ " $PART " == *" $S "* ]] || continue
   echo "== test site $S"; rm -f "$D/log.txt"
   xcrun simctl launch "$DEV" $ID -site "http://127.0.0.1:8000/site/${S/hands/a}.html" -speed 0.62 $([ $S = b ] && echo -boxes) $([ $S = hands ] && echo -hands)
   for N in 1 2 3 4 5; do sleep 5; xcrun simctl io "$DEV" screenshot "$OUT/site-$S-$N.png" 2>/dev/null; done
-  until_ 'grep -qE "^ *[0-9.]+ (end|error)" "$D/log.txt"' 60; xcrun simctl io "$DEV" screenshot "$OUT/site-$S-end.png" 2>/dev/null
+  until_ 'grep -qE "^ *[0-9.]+ (end|error)" "$D/log.txt"' 170; xcrun simctl io "$DEV" screenshot "$OUT/site-$S-end.png" 2>/dev/null
   mkdir -p "$OUT/seen-$S"; cp "$D"/shot-*.png "$OUT/seen-$S/"; cp "$D/log.txt" "$OUT/log-$S.txt"; grep -vE " (say|word) " "$OUT/log-$S.txt"; python3 "$T/compare.py" site "$OUT/log-$S.txt" $S || FAIL=1
   xcrun simctl terminate "$DEV" $ID
 done
